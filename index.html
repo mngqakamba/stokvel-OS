@@ -182,10 +182,11 @@
 
   /* ── Member card list ───────────────────────────────────────────── */
   .member-list{display:flex;flex-direction:column;gap:0}
-  .member-row{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s}
+  .member-row{display:flex;align-items:center;gap:14px;padding:13px 8px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s;border-radius:6px}
+  .member-row:nth-child(even){background:var(--stripe)}
   .member-row:last-child{border-bottom:none}
-  .member-row:hover{background:var(--panel-2);border-radius:8px;padding-left:8px;padding-right:8px;margin:0 -8px}
-  .member-row.selected{background:var(--panel-2);border-radius:8px;padding-left:8px;padding-right:8px;margin:0 -8px}
+  .member-row:hover{background:var(--panel-2);border-radius:8px}
+  .member-row.selected{background:var(--panel-2);border-radius:8px}
   .member-avatar{width:40px;height:40px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
   .member-avatar.inactive{background:var(--muted)}
   .member-info{flex:1;min-width:0}
@@ -200,14 +201,15 @@
 
   /* ── Attendance card list ────────────────────────────────────────── */
   .att-list{display:flex;flex-direction:column;gap:0}
-  .att-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .att-row{display:flex;align-items:center;gap:12px;padding:11px 10px;border-bottom:1px solid var(--line)}
+  .att-row:nth-child(even){background:var(--stripe)}
   .att-row:last-child{border-bottom:none}
   .att-row.exempt{opacity:.55}
   .att-num{width:26px;font-size:12px;color:var(--muted);text-align:right;flex-shrink:0}
   .att-name{flex:1;min-width:0}
   .att-name .anm{font-weight:600;font-size:14px;color:var(--text)}
   .att-name .asub{font-size:11.5px;color:var(--muted);margin-top:1px}
-  .att-btns{display:flex;gap:5px;flex-wrap:wrap}
+  .att-btns{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;padding:0 8px}
   .att-btn{padding:5px 11px;border-radius:20px;border:1.5px solid var(--line);background:transparent;font-size:12.5px;font-weight:500;cursor:pointer;color:var(--muted);transition:all .13s;white-space:nowrap}
   .att-btn:hover{border-color:var(--green);color:var(--green)}
   .att-btn.active-present{background:var(--green);color:#fff;border-color:var(--green)}
@@ -218,6 +220,7 @@
   .att-penalty.has-pen{color:var(--red)}
 
   @media(max-width:640px){
+    /* General layout */
     .card{padding:16px 14px;border-radius:12px;margin-bottom:12px}
     .card h2{font-size:15px}
     #mainArea{padding:4px 10px 60px !important}
@@ -227,26 +230,36 @@
     .navcard{width:calc(100% - 20px)}
     .kpi{padding:12px 10px}
     .kpi .v{font-size:18px}
+
+    /* Attendance rows: name + penalty on same line, buttons wrap below */
     .att-row{flex-wrap:wrap;align-items:flex-start;row-gap:7px;column-gap:8px;padding:12px 0}
     .att-num{padding-top:4px;width:20px}
     .att-name{flex:1 1 0;min-width:0}
     .att-penalty{margin-left:auto;padding-top:2px;min-width:40px}
-    .att-btns{flex:0 0 100%;padding-left:28px;gap:5px;flex-wrap:wrap}
+    .att-btns{flex:0 0 100%;padding-left:28px;padding-right:8px;gap:5px;flex-wrap:wrap;justify-content:flex-start}
     .att-btn{padding:6px 11px;font-size:12.5px}
-    .member-row{flex-wrap:wrap;align-items:center;row-gap:4px;column-gap:10px;padding:11px 0}
+
+    /* Member list rows: avatar + name + actions in one line, pills below */
+    .member-row{flex-wrap:wrap;align-items:center;row-gap:4px;column-gap:10px;padding:11px 8px}
     .member-avatar{width:34px;height:34px;font-size:12px;flex-shrink:0}
     .member-info{flex:1 1 0;min-width:0}
     .member-info .mname{font-size:13.5px}
     .member-pills{flex:0 0 100%;padding-left:44px;gap:4px}
     .member-actions{flex-shrink:0;gap:2px}
     .icon-btn{width:32px;height:32px}
+
+    /* Loan cards */
     .loan-card{padding:14px 14px}
     .loan-card-actions{gap:6px}
     .btn-settle,.btn-loan-del{font-size:12px;padding:5px 10px}
     .loan-stats{grid-template-columns:repeat(2,1fr);gap:7px;margin-top:12px}
+
+    /* Tables: allow horizontal scroll on small screens */
     .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
     table{font-size:12px}
     th,td{padding:7px 8px;white-space:nowrap}
+
+    /* Member list header buttons */
     .member-list-header{flex-direction:column;align-items:flex-start;gap:8px}
     .member-list-header > div{width:100%;justify-content:flex-end}
   }
@@ -283,7 +296,7 @@
 <body>
 <div id="toasts"></div>
 <div id="app"></div>
-<script id="seed-data" type="application/json">{"members": [], "datalog": [], "settings": {"clubName": "Your Club", "clubShort": "YC", "intRate": 0.2, "memberShare": 0.95, "clubShare": 0.05, "monthsElapsed": 10, "yearLabel": 2026, "b2sCount": 0, "activeCount": 0, "late": 50, "t1": 150, "t2": 200, "t3": 300, "intPenalty": 100, "noIntPool": 200, "attApology": 100, "attNoApol": 200, "attProxy": 200, "t1Cutoff": 1000, "t2Cutoff": 2000, "bankInterest": 0, "functionFundCost": 0, "applyPenaltyShare": "NO", "bankSignatories": [], "dueOnTimeDay": 4, "dueLateDay": 10, "noPenaltyMonth": "Dec"}, "attMeeting": {"date": "", "number": 1, "notes": ""}}</script>
+<script id="seed-data" type="application/json">{"members": [], "datalog": [], "settings": {"clubName": "Your Club", "clubShort": "YC", "intRate": 0.2, "memberShare": 0.95, "clubShare": 0.05, "monthsElapsed": 10, "yearLabel": 2026, "b2sCount": 0, "activeCount": 0, "late": 50, "t1": 150, "t2": 200, "t3": 300, "intPenalty": 100, "noIntPool": 200, "attApology": 100, "attNoApol": 200, "attProxy": 200, "t1Cutoff": 1000, "t2Cutoff": 2000, "bankInterest": 0, "bankReserve": 0, "functionFundCost": 0, "applyPenaltyShare": "NO", "bankSignatories": [], "dueOnTimeDay": 4, "dueLateDay": 10, "noPenaltyMonth": "Dec"}, "attMeeting": {"date": "", "number": 1, "notes": ""}}</script>
 <script src="config.js"></script>
 <script>
 
@@ -1066,7 +1079,6 @@ const CAME_FROM_EMAIL_LINK = (typeof location!=='undefined') && /[#&?]type=(sign
 
 const Auth = {
   client: null, session: null, profile: null, ready: false, initError: null,
-
   ensureClient(){
     if(!Store.isCloud()) { this.client = null; return null; }
     if(typeof window.supabase === 'undefined' || !window.supabase.createClient){
@@ -1284,7 +1296,7 @@ const Store = {
         this.cloudFetch('mk_executives?select=*').catch(()=>null),
       ]);
       state.execList = Array.isArray(execRows) ? execRows.map(r => ({full:r.member_full, role:r.role_title})) : null;
-      state.members = (members||[]).map(r => ({id:r.id, surname:r.surname, name:r.name, full:r.full_name, fixed:Number(r.fixed), resigned:!!r.resigned, resignedDate:r.resigned_date||null}));
+      state.members = (members||[]).map(r => ({id:r.id, surname:r.surname, name:r.name, full:r.full_name, fixed:Number(r.fixed), resigned:!!r.resigned, resignedDate:r.resigned_date||null, outOfProvince:!!r.out_of_province}));
       state.datalog = (datalog||[]).map(r => ({
         id:r.id, date:r.date, name:r.name, month:r.month, year:r.year,
         contr:Number(r.contr), loanRep:Number(r.loan_rep), intPay:Number(r.int_pay), pena:Number(r.pena),
@@ -1293,7 +1305,7 @@ const Store = {
         note:r.note||'', createdBy:r.created_by||'', createdAt:r.created_at||''
       }));
       state.settings = (settingsRows && settingsRows.length) ? JSON.parse(settingsRows[0].data) : Object.assign({}, SEED.settings, {clubName: (Auth.club && Auth.club.name) || SEED.settings.clubName});
-      state.attMeetings = (attMeetings||[]).map(r => ({id:r.id, date:r.date, number:r.number, notes:r.notes, records: JSON.parse(r.records||'[]')}));
+      state.attMeetings = (attMeetings||[]).map(r => ({id:r.id, date:r.date, number:r.number, notes:r.notes, venueCost:Number(r.venue_cost)||0, chairHire:Number(r.chair_hire)||0, records: JSON.parse(r.records||'[]')}));
       state.resignations = (resignations||[]).map(r => Object.assign({id:r.id}, JSON.parse(r.data)));
       state.archives = (archives||[]).map(r => ({id:r.id, year:r.year, closedAt:r.closed_at, datalog: JSON.parse(r.datalog)}));
       const mig = migrateLegacyMonths();
@@ -1326,12 +1338,23 @@ const Store = {
       if(rows.length) await this.cloudFetch(table, {method:'POST', body: JSON.stringify(rows.map(mapFn))});
     }catch(e){ console.error('replace sync failed', table, e); toast('Cloud sync failed for ' + table + ': ' + e.message, true); }
   },
+  async deleteRowsByYear(table, year){
+    if(!this.isCloud()) return;
+    try{ await this.cloudFetch(table + '?year=eq.' + encodeURIComponent(year), {method:'DELETE'}); }
+    catch(e){ console.error('delete by year failed', table, e); toast('Cloud delete failed for ' + table + ' year ' + year + ': ' + e.message, true); }
+  },
+  async deleteManyRows(table, ids){
+    if(!this.isCloud() || !ids.length) return;
+    // PostgREST supports ?id=in.(a,b,c) for multi-row deletes
+    try{ await this.cloudFetch(table + '?id=in.(' + ids.map(x=>encodeURIComponent(x)).join(',') + ')', {method:'DELETE'}); }
+    catch(e){ console.error('delete many failed', table, e); toast('Cloud delete failed: ' + e.message, true); }
+  },
 
   persist(){ this.saveLocal(); },
 
   // Used by "Import backup": writes everything in state up to the cloud.
   async pushAllToCloud(){
-    await this.syncTable('mk_members', state.members, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null}));
+    await this.syncTable('mk_members', state.members, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
     await this.syncTable('mk_datalog', state.datalog, dlToDb);
     await this.syncTable('mk_settings', [{id:settingsId()}], () => ({id:settingsId(), data: JSON.stringify(state.settings)}));
   }
@@ -1380,7 +1403,10 @@ function confirmModal(title, body, okLabel, danger){
 function activeMembers(){ return state.members.filter(m => Number(m.fixed) > 0 && !m.resigned); }
 function b2sMembers(){ return state.members.filter(m => Number(m.fixed) === 0 && !m.resigned); }
 
+// All entries for a member (all years) — used for the transaction history display
 function entriesFor(fullName){ return state.datalog.filter(d => d.name === fullName); }
+// Current year entries only — used for financial computations so previous settled years don't interfere
+function currentEntriesFor(fullName){ return state.datalog.filter(d => d.name === fullName && d.year === state.settings.yearLabel); }
 
 // Total interest paid club-wide this year -> drives the 5% pool per active member,
 // same relationship as Settings C48-C50. The flat "took no loan & paid no penalty"
@@ -1395,18 +1421,34 @@ function memberShareSnap(){
 }
 function computeShareSnapshot(){
   const r2 = x => Math.round((Number(x)||0)*100)/100;
-  const n = activeMembers().length;
-  const totalPaid = state.datalog.reduce((a,d) => a + (Number(d.pena)||0), 0);
-  const pen = Math.max(totalPaid - (Number(state.settings.functionFundCost)||0), 0);
+  const allActive = activeMembers();
+  const n = allActive.length;
+  const nNonOop = allActive.filter(m => !m.outOfProvince).length;
+  // Split penalties into meeting-attendance penalties (source='attendance') and all other penalties
+  const totalMeetingPen = state.datalog.reduce((a,d) => a + (d.source==='attendance' ? (Number(d.pena)||0) : 0), 0);
+  const totalOtherPen = state.datalog.reduce((a,d) => a + (d.source!=='attendance' ? (Number(d.pena)||0) : 0), 0);
+  const totalPaid = totalMeetingPen + totalOtherPen;
+  const fund = Number(state.settings.functionFundCost)||0;
+  // Function fund cost is deducted from other penalties first, then meeting penalties
+  const otherPenNet = Math.max(totalOtherPen - fund, 0);
+  const remainingFund = Math.max(fund - totalOtherPen, 0);
+  const meetingPenNet = Math.max(totalMeetingPen - remainingFund, 0);
+  const pen = Math.max(totalPaid - fund, 0); // total net (kept for display)
   const totalInt = state.datalog.reduce((a,d) => a + (Number(d.intPay)||0), 0);
   const totalPoolChg = state.datalog.reduce((a,d) => a + (Number(d.poolChg)||0), 0);
   const poolTotal = totalInt * (Number(state.settings.clubShare)||0) + totalPoolChg;
   const bank = Number(state.settings.bankInterest)||0;
   const on = String(state.settings.applyPenaltyShare).toUpperCase() === 'YES';
+  // OOP members share other penalties equally with everyone, but NOT meeting-attendance penalties
+  // Non-OOP members share both
+  const meetingPenPerNonOop = (on && nNonOop>0) ? r2(meetingPenNet/nNonOop) : 0;
+  const otherPenPerAll = (on && n>0) ? r2(otherPenNet/n) : 0;
   return {
-    active: n,
+    active: n, activeNonOop: nNonOop,
     bankPer: n>0 ? r2(bank/n) : 0, bankTotal: r2(bank),
     penaltyPer: (on && n>0) ? r2(pen/n) : 0, penaltyNet: r2(pen), penaltyOn: on,
+    meetingPenNet: r2(meetingPenNet), otherPenNet: r2(otherPenNet),
+    meetingPenPerNonOop, otherPenPerAll,
     poolPer: n>0 ? r2(poolTotal/n) : 0, poolTotal: r2(poolTotal),
   };
 }
@@ -1451,6 +1493,33 @@ function penaltyPoolBreakdown(){
 }
 
 // Penalty share per active member (year-end only, gated by settings.applyPenaltyShare === 'YES')
+// OOP members receive only the other-penalty share (not meeting-attendance penalty share)
+function penaltyShareForMember(member){
+  const snap = memberShareSnap();
+  if(snap){
+    if(member && member.outOfProvince){
+      return Number(snap.otherPenPerAll)||0;
+    }
+    // Non-OOP: meeting penalty share (non-OOP split) + other penalty share (all-member split)
+    return (Number(snap.meetingPenPerNonOop)||0) + (Number(snap.otherPenPerAll)||0);
+  }
+  // Fallback when no snapshot: compute live
+  const on = String(state.settings.applyPenaltyShare).toUpperCase() === 'YES';
+  if(!on) return 0;
+  const totalMeetingPen = state.datalog.reduce((a,d) => a + (d.source==='attendance' ? (Number(d.pena)||0) : 0), 0);
+  const totalOtherPen = state.datalog.reduce((a,d) => a + (d.source!=='attendance' ? (Number(d.pena)||0) : 0), 0);
+  const fund = Number(state.settings.functionFundCost)||0;
+  const otherPenNet = Math.max(totalOtherPen - fund, 0);
+  const remainingFund = Math.max(fund - totalOtherPen, 0);
+  const meetingPenNet = Math.max(totalMeetingPen - remainingFund, 0);
+  const allActive = activeMembers();
+  const n = allActive.length;
+  const nNonOop = allActive.filter(m => !m.outOfProvince).length;
+  const otherPenPerAll = n>0 ? otherPenNet/n : 0;
+  if(member && member.outOfProvince) return otherPenPerAll;
+  const meetingPenPerNonOop = nNonOop>0 ? meetingPenNet/nNonOop : 0;
+  return meetingPenPerNonOop + otherPenPerAll;
+}
 function penaltySharePerActiveMember(){
   const snap = memberShareSnap(); if(snap) return Number(snap.penaltyPer)||0;
   const totalPenaltiesPaid = state.datalog.reduce((s,d) => s + (Number(d.pena)||0), 0);
@@ -1461,8 +1530,11 @@ function penaltySharePerActiveMember(){
 
 function bankInterestPerActiveMember(){
   const snap = memberShareSnap(); if(snap) return Number(snap.bankPer)||0;
-  const n = activeMembers().length;
-  return n > 0 ? (Number(state.settings.bankInterest)||0) / n : 0;
+  // B2S members are included — they get their bank interest share when B2S is paid out
+  const n = activeMembers().length + b2sMembers().length;
+  const reserve = Number(state.settings.bankReserve)||0;
+  const distributable = Math.max((Number(state.settings.bankInterest)||0) - reserve, 0);
+  return n > 0 ? distributable / n : 0;
 }
 
 // Interest accrued on an outstanding loan: 20% of the loan balance, counted in fiscal
@@ -1489,7 +1561,8 @@ function currentFiscalMonthGuess(){
 
 // The full computed row for one member — mirrors every Spreadsheet column.
 function computeMemberRow(member){
-  const entries = entriesFor(member.full);
+  const entries = currentEntriesFor(member.full);  // current year only — prior settled years don't affect live calculations
+  const allEntries = entriesFor(member.full);       // all years, used for transaction history display only
   const sum = (key) => entries.reduce((s,e) => s + (Number(e[key])||0), 0);
 
   const totalContributions = sum('contr');
@@ -1508,14 +1581,14 @@ function computeMemberRow(member){
   const poolShare = (Number(member.fixed)===0) ? 0 : poolPerActiveMember(); // (P)
   const penaltyShareApplies = String(state.settings.applyPenaltyShare).toUpperCase() === 'YES';
   const bankShare = bankInterestPerActiveMember();
-  const penaltyShare = penaltyShareApplies ? penaltySharePerActiveMember() : 0;
+  const penaltyShare = penaltyShareApplies ? penaltyShareForMember(member) : 0;
   const totalAlloc = totalContributions + alloc95 + poolShare + bankShare + penaltyShare; // (Q), manual adj omitted (none in source data)
   const funeralAlloc = sum('funeral'); // (R)
   const poolChg = sum('poolChg'); // flat year-end charge for no-loan/no-penalty members, 100% to pool
   const toPool5 = interestPaid * (Number(state.settings.clubShare)||0) + poolChg; // (S) — this member's total contribution to the shared pool
 
   return {
-    member, entries,
+    member, entries: allEntries,  // full history (all years) for the transaction history panel
     totalContributions, outstanding, loanBalance, interestAccrued, interestPaid, loanRepaid,
     totalOwing, b2sTotal, penaltiesPaid, penaltiesOwed, alloc95, poolShare, bankShare, penaltyShare, penaltyShareApplies, totalAlloc, funeralAlloc, toPool5, poolChg,
   };
@@ -1662,11 +1735,96 @@ function computeAutoPenalty(member, contrAmount, payDateStr, loanBalance, intPay
 function computeAttendancePenalty(member, status, apology){
   if(!feat('penalties') || !feat('attendance')) return 0;
   if(Number(member.fixed) === 0) return 0; // B2S exempt
+  if(member.outOfProvince) return 0;        // out-of-province: exempt from attendance penalties
   status = (status||'').toLowerCase();
   apology = (apology||'').toLowerCase();
   if(status === 'present' || status === 'exempted') return 0;
   if(status === 'apology' || (status==='absent' && (apology==='yes'||apology==='y'))) return state.settings.attApology;
   return state.settings.attNoApol; // absent, no apology (or blank)
+}
+
+/* ---------------------------------------------------------------------
+   YEAR-LONG ATTENDANCE, YEAR-END ATTENDANCE FINES AND THE FUNERAL POLICY
+   - Attended = marked Present. A member who attended only 1 meeting in the whole
+     fiscal year is fined R200; one who attended none is fined R300 (year-end, on top
+     of the per-meeting attendance penalties). B2S-only members are exempt.
+   - Funeral policy: the policy is R300 a year. At year-end R150 is deducted from each regular
+     member's payout and counts as the first half of the next financial year. The other R150 must
+     be paid before April of that year (by the end of March). A new member pays the full R300
+     when they join (new members are not accepted after February). From June, R50 a month is
+     added until it is paid.
+   --------------------------------------------------------------------- */
+const RULE_DEFAULTS = {attOne:200, attNone:300, funeralFee:300, funeralPenalty:50};
+// Month choices are per club (Settings). Defaults count from the start of the club's financial year, so they suit any calendar.
+const MONTH_FULL = {Jan:'January',Feb:'February',Mar:'March',Apr:'April',May:'May',Jun:'June',Jul:'July',Aug:'August',Sep:'September',Oct:'October',Nov:'November',Dec:'December'};
+function monthFull(m){ return MONTH_FULL[m] || m || ''; }
+function monthAfter(m){ const i = MONTHS.indexOf(m); return i < 0 ? '' : MONTHS[(i+1)%12]; }
+function settingMonth(key, fallbackIdx){ rules(); const v = state.settings[key]; return MONTHS.includes(v) ? v : MONTHS[fallbackIdx]; }
+function funeralDueMonth(){ return settingMonth('funeralDueMonth', 3); }            // second half of the policy is due by the end of this month
+function funeralPenaltyFrom(){ return settingMonth('funeralPenaltyFrom', 6); }      // the monthly late penalty starts in this month
+function funeralBeforeLabel(){ return monthFull(monthAfter(funeralDueMonth())); }   // "before April"
+function newMemberDeadlineMonth(){ rules(); const v = state.settings.newMemberDeadline; return v === 'none' ? '' : settingMonth('newMemberDeadline', 2); }
+// Taken from each regular member's payout at year-end: half of the yearly policy unless set in Settings.
+function funeralDeductAmt(){ const v = state.settings.funeralDeduct; return (v===undefined || v===null || v==='' || isNaN(Number(v))) ? sv('funeralFee')/2 : Number(v); }
+function sv(k){ const v = state.settings[k]; return (v===undefined || v===null || v==='' || isNaN(Number(v))) ? RULE_DEFAULTS[k] : Number(v); }
+function fiscalYearOfDate(ds){
+  const d = new Date(String(ds).slice(0,10)+'T00:00:00'); if(isNaN(d)) return null;
+  return d.getMonth()===11 ? d.getFullYear()+1 : d.getFullYear();   // December belongs to the year that ends the next November
+}
+function meetingsThisYear(){
+  const fy = Number(state.settings.yearLabel);
+  return state.attMeetings.filter(m => fiscalYearOfDate(m.date) === fy)
+    .sort((a,b) => String(a.date).localeCompare(String(b.date)) || (Number(a.number)-Number(b.number)));
+}
+function attendanceCode(rec){
+  if(!rec) return '-';
+  const st = String(rec.status||'').toLowerCase(), ap = String(rec.apology||'').toLowerCase();
+  if(st==='present') return 'P';
+  if(st==='exempted') return 'E';
+  if(st==='apology' || ap==='yes' || ap==='y') return 'A';
+  return 'X';
+}
+function attendanceYearRow(member, meetings){
+  meetings = meetings || meetingsThisYear();
+  const cells = meetings.map(mt => attendanceCode((mt.records||[]).find(r => r.name === member.full)));
+  const attended = cells.filter(c => c==='P').length;
+  const exempt = Number(member.fixed) === 0;
+  const fine = (exempt || meetings.length === 0) ? 0 : (attended === 0 ? sv('attNone') : attended === 1 ? sv('attOne') : 0);
+  return {member, cells, attended, held: meetings.length, exempt, fine};
+}
+function yearEndAttendanceFines(){
+  if(!feat('attendance')) return [];
+  const meetings = meetingsThisYear();
+  return activeMembers().map(m => attendanceYearRow(m, meetings)).filter(r => r.fine > 0);
+}
+// New members can only join up to the end of February (fiscal month 3 of the year).
+function pastNewMemberDeadline(d){
+  const last = newMemberDeadlineMonth(); if(!last) return false;        // the club has no cut-off
+  const cur = MON_SHORT[(d || new Date()).getMonth()];
+  return MONTHS.indexOf(cur) > MONTHS.indexOf(last);
+}
+function newMemberClosedMsg(){ return 'New members can only join up to the end of ' + monthFull(newMemberDeadlineMonth()) + '. It is past that now, so this person would normally not be accepted this financial year. Add them anyway?'; }
+function funeralDeductionFor(member){ if(!feat('funeral')) return 0; return (Number(member.fixed) > 0 && !member.resigned) ? funeralDeductAmt() : 0; }
+function funeralRuleActive(){
+  if(!feat('funeral')) return false;
+  const fy = Number(state.settings.yearLabel);
+  return fy >= (Number(state.settings.funeralFromYear) || (fy + 1));
+}
+// A member who had part of the fee deducted from last year's payout (a 'funeralcarry' row) owes only the rest (by the end of March).
+// A member who joined during the year, with no deduction, pays the full yearly policy when they join.
+function funeralDueFor(member){
+  const carried = entriesFor(member.full).filter(e => e.source === 'funeralcarry').reduce((t,e) => t + (Number(e.funeral)||0), 0);
+  return Math.max(sv('funeralFee') - carried, 0);
+}
+function funeralPaidFor(member){
+  return entriesFor(member.full).filter(e => e.source !== 'funeralcarry').reduce((t,e) => t + (Number(e.funeral)||0), 0);
+}
+function funeralBalanceFor(member){ return Math.max(funeralDueFor(member) - funeralPaidFor(member), 0); }
+function funeralSecondPaid(member){ return funeralBalanceFor(member) < 0.005; }
+function funeralPenaltyFor(member, month){
+  if(!funeralRuleActive() || Number(member.fixed) <= 0) return 0;
+  if(MONTHS.indexOf(month) < MONTHS.indexOf(funeralPenaltyFrom())) return 0;     // penalty starts in June
+  return funeralSecondPaid(member) ? 0 : sv('funeralPenalty');
 }
 
 /* ---------------------------------------------------------------------
@@ -1767,6 +1925,8 @@ function scanPenaltySweep(month){
     if(hasLoan && !paidIntThisMonth && timing === 'missed'){
       amount += state.settings.intPenalty; parts.push(reasonInterest(month, row.loanBalance));
     }
+    const fpen = funeralPenaltyFor(member, month);
+    if(fpen > 0){ amount += fpen; parts.push(`Funeral policy ${fmtR(funeralBalanceFor(member))} not paid (was due before ${funeralBeforeLabel()}), ${fmtR(fpen)} for ${month}`); }
     if(amount > 0){
       results.push({member, amount, reason: parts.join('; '), missedContr: !paidContrThisMonth, missedInt: hasLoan && !paidIntThisMonth});
     }
@@ -1782,9 +1942,10 @@ function scanPenaltySweep(month){
    --------------------------------------------------------------------- */
 function computeYearEndPayout(row){
   const deduction = row.loanBalance; // unpaid loan principal only — accrued interest is NOT deducted at year-end
-  const netPayout = Math.max(row.totalAlloc - deduction, 0);
-  const stillOwed = Math.max(deduction - row.totalAlloc, 0);
-  return {grossAlloc: row.totalAlloc, deduction, netPayout, stillOwed};
+  const funeral = funeralDeductionFor(row.member);   // funeral policy premium, taken from the payout of every regular member
+  const netPayout = Math.max(row.totalAlloc - deduction - funeral, 0);
+  const stillOwed = Math.max(deduction + funeral - row.totalAlloc, 0);
+  return {grossAlloc: row.totalAlloc, deduction, funeral, netPayout, stillOwed};
 }
 
 /* ---------------------------------------------------------------------
@@ -2765,6 +2926,28 @@ function viewMonths(){
         </tr>
       </tbody>
     </table></div>
+  </div>
+  ${funeralStatusCardHtml()}`;
+}
+function funeralStatusCardHtml(){
+  if(!feat('funeral')) return '';
+  const fee = sv('funeralFee');
+  const regs = state.members.filter(m => !m.resigned && Number(m.fixed) > 0).slice().sort((a,b)=>(a.surname+a.name).localeCompare(b.surname+b.name));
+  if(!funeralRuleActive()){
+    const from = Number(state.settings.funeralFromYear) || (Number(state.settings.yearLabel)+1);
+    return `<div class="card"><h2><span class="dot"></span>Funeral policy</h2>
+      <p class="sub">Starts with the ${from} financial year. The policy is ${fmtR(fee)} a year. At the end of this year ${fmtR(funeralDeductAmt())} is deducted from each regular member's payout as the first part of ${from}. The other ${fmtR(fee-funeralDeductAmt())} must be paid before ${funeralBeforeLabel()}, and from ${monthFull(funeralPenaltyFrom())} ${fmtR(sv('funeralPenalty'))} a month is added until it is paid. A member who joins during ${from} (up to the end of February) pays the full ${fmtR(fee)} when they join.</p></div>`;
+  }
+  const unpaid = regs.filter(m => !funeralSecondPaid(m));
+  return `
+  <div class="card">
+    <h2><span class="dot"></span>Funeral policy — ${fmtR(fee)} a year (the balance is due before ${funeralBeforeLabel()}; new members pay the full amount when they join)</h2>
+    <p class="sub">Members who had ${fmtR(funeralDeductAmt())} deducted from last year's payout owe the other ${fmtR(fee-funeralDeductAmt())}, which must be paid before ${funeralBeforeLabel()}. A member who joined this year pays the full ${fmtR(fee)} when they join${newMemberDeadlineMonth() ? ' (new members are not accepted after ' + monthFull(newMemberDeadlineMonth()) + ')' : ''}. Capture payments under &ldquo;Funeral Fund&rdquo;. From ${monthFull(funeralPenaltyFrom())}, <b>${fmtR(sv('funeralPenalty'))} a month</b> is added by &ldquo;Run Penalty Check&rdquo; for anyone who still hasn't paid, until they do. <b>${regs.length-unpaid.length}</b> of ${regs.length} regular members are paid up.</p>
+    ${unpaid.length===0 ? `<div class="empty">Everyone is covered.</div>` : `
+    <div class="tablewrap" style="max-height:260px;overflow-y:auto"><table>
+      <thead><tr><th>Member</th><th class="num">Due this year</th><th class="num">Still to pay</th></tr></thead>
+      <tbody>${unpaid.map(m => `<tr><td>${escapeHtml(m.full)}</td><td class="num">${fmtR(funeralDueFor(m))}</td><td class="num"><span class="pill red">${fmtR(funeralBalanceFor(m))}</span></td></tr>`).join('')}</tbody>
+    </table></div>`}
   </div>`;
 }
 function wireMonths(){
@@ -2993,9 +3176,10 @@ function memberDetailHtml(member, opts){
   return `
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
-      <h2><span class="dot"></span>${escapeHtml(member.full)} ${Number(member.fixed)===0?'<span class="pill orange">B2S-only</span>':''}${member.resigned?` <span class="pill red">Inactive since ${fmtDate(member.resignedDate)}</span>`:''}</h2>
+      <h2><span class="dot"></span>${escapeHtml(member.full)} ${Number(member.fixed)===0?'<span class="pill orange">B2S-only</span>':''}${member.outOfProvince && !member.resigned?'<span class="pill gray" title="Out of province — exempt from attendance penalties">Out of Province</span>':''}${member.resigned?` <span class="pill red">Inactive since ${fmtDate(member.resignedDate)}</span>`:''}</h2>
       ${(!opts.readonly && can('members')) ? `<div class="btnrow no-print">
         <button class="btn secondary sm" id="editMemberBtn">${icon('edit',13)} Edit</button>
+        ${!member.resigned ? `<button class="btn secondary sm" id="toggleOopBtn">${member.outOfProvince ? icon('pin',13)+' Mark in-province' : icon('plane',13)+' Mark out-of-province'}</button>` : ''}
         ${Number(member.fixed) > 0 && !member.resigned ? `<button class="btn secondary sm" id="downgradeMemberBtn">${icon('trend',13)} Downgrade</button>` : ''}
         ${!member.resigned ? `<button class="btn secondary sm" id="resignMemberBtn">${icon('logout',13)} Process resignation</button>` : `<button class="btn sm" id="reactivateMemberBtn">${icon('user',13)} Mark as active again</button>`}
         <button class="btn danger sm" id="deleteMemberBtn">${icon('trash',13)} Delete</button>
@@ -3017,7 +3201,7 @@ function memberDetailHtml(member, opts){
           <tr><td>Share of loan interest you paid <span class="hint">${Math.round((Number(state.settings.memberShare)||0)*100)}% of the interest you paid</span></td><td class="num">${fmtR(row.alloc95)}</td></tr>
           <tr><td>Share of the club pool <span class="hint">${Math.round((Number(state.settings.clubShare)||0)*100)}% of everyone's interest plus year-end charges</span></td><td class="num">${fmtR(row.poolShare)}</td></tr>
           <tr style="font-weight:700"><td>Bank interest share <span class="hint">the bank interest earned, split equally between active members</span></td><td class="num" style="color:var(--green)">${fmtR(row.bankShare)}</td></tr>
-          <tr style="font-weight:700"><td>Penalty share <span class="hint">${row.penaltyShareApplies ? 'penalties collected from everyone, after function costs, split equally' : 'not shared out yet'}</span></td><td class="num" style="color:var(--green)">${row.penaltyShareApplies ? fmtR(row.penaltyShare) : '—'}</td></tr>
+          <tr style="font-weight:700"><td>Penalty share <span class="hint">${row.penaltyShareApplies ? (row.member.outOfProvince ? 'OOP — receives other penalties only (not meeting-attendance penalties)' : 'other penalties split equally among all; meeting-attendance penalties split among non-OOP members') : 'not shared out yet'}</span></td><td class="num" style="color:var(--green)">${row.penaltyShareApplies ? fmtR(row.penaltyShare) : '—'}</td></tr>
           <tr class="tot-row"><td>Total allocation</td><td class="num">${fmtR(row.totalAlloc)}</td></tr>
         </tbody>
       </table></div>
@@ -3038,7 +3222,8 @@ function memberDetailHtml(member, opts){
         <td class="num">${h.taken?fmtR(h.taken):'—'}</td><td class="num">${h.powng?fmtR(h.powng):'—'}</td>
         <td class="num">${h.poolChg?fmtR(h.poolChg):'—'}</td>
         ${opts.readonly?'':`<td>${escapeHtml(whoShort(h.createdBy)||'—')}</td>`}
-        ${(!opts.readonly && canCapture())?`<td class="no-print" style="white-space:nowrap">${h.source==='yearend'?'':`<button class="btn secondary sm" data-editdl="${escapeHtml(h.id)}">${icon('edit',12)} Correct</button> <button class="btn danger sm" data-deldl="${escapeHtml(h.id)}">${icon('trash',12)}</button>`}</td>`:''}
+        ${(!opts.readonly && canCapture())?`<td class="no-print" style="white-space:nowrap">${(h.source==='yearend'||h.year!==state.settings.yearLabel)?`<span class="pill gray" title="${h.year!==state.settings.yearLabel?'Prior year — read-only':'Year-end entry'}">🔒</span>`:
+          `<button class="btn secondary sm" data-editdl="${escapeHtml(h.id)}">${icon('edit',12)} Correct</button> <button class="btn danger sm" data-deldl="${escapeHtml(h.id)}">${icon('trash',12)}</button>`}</td>`:''}
       </tr>`).join('')}</tbody>
     </table></div>`}
     ${dlBtn}
@@ -3115,27 +3300,68 @@ function wireMembers(){
   });
 
   if(can('members')){
-    const addMemberBtn = document.getElementById('addMemberBtn');
-    if(addMemberBtn) addMemberBtn.onclick = () => {
+    // Add Member button: toggle the inline form
+    document.getElementById('addMemberBtn').onclick = () => {
       const form = document.getElementById('addMemberForm');
-      if(form) form.style.display = form.style.display==='none' ? 'block' : 'none';
+      if(form){ form.style.display = form.style.display==='none' ? 'block' : 'none'; }
     };
+    const cancelBtn = document.getElementById('cancelAddMemberBtn');
+    if(cancelBtn) cancelBtn.onclick = () => { const f=document.getElementById('addMemberForm'); if(f) f.style.display='none'; };
 
-    const saveMemberBtn = document.getElementById('saveMemberBtn');
-    if(saveMemberBtn) saveMemberBtn.onclick = async () => {
+    const doSaveMember = async () => {
       const sur = document.getElementById('mSur').value.trim();
       const nam = document.getElementById('mNam').value.trim();
       const fixed = Number(document.getElementById('mFixed').value) || 0;
       if(!sur || !nam){ toast('Enter surname and first name.', true); return; }
       const full = sur + ', ' + nam;
       if(state.members.some(m => m.full.toLowerCase()===full.toLowerCase())){ toast(full + ' already exists.', true); return; }
+      // Block rejoin if the member resigned with an outstanding loan
+      const prevResignation = (state.resignations||[])
+        .filter(r => r.name.toLowerCase() === full.toLowerCase())
+        .sort((a,b) => b.date.localeCompare(a.date))[0];
+      if(prevResignation && (Number(prevResignation.stillOwed)||0) > 0.005){
+        toast(`${full} resigned with an outstanding loan debt of ${fmtR(prevResignation.stillOwed)}. They must repay this debt before they can rejoin.`, true);
+        return;
+      }
+      if(pastNewMemberDeadline() && !await confirmModal('New members are closed', newMemberClosedMsg(), 'Add anyway', true)) return;
       const member = {id: uid('m'), surname:sur, name:nam, full, fixed};
       state.members.push(member);
       Store.persist();
-      await Store.syncTable('mk_members', [member], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null}));
+      await Store.syncTable('mk_members', [member], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
       toast(full + ' added.');
       render();
     };
+    const saveMemberBtn = document.getElementById('saveMemberBtn');
+    if(saveMemberBtn) saveMemberBtn.onclick = doSaveMember;
+
+    // Icon buttons on each member row
+    document.querySelectorAll('[data-editmbr]').forEach(btn => btn.onclick = (e) => {
+      e.stopPropagation();
+      const m = state.members.find(x => x.full === btn.dataset.editmbr);
+      if(m) openRenameModal(m.id);
+    });
+    document.querySelectorAll('[data-assignmbr]').forEach(btn => btn.onclick = (e) => {
+      e.stopPropagation();
+      // Expand the member detail panel so they can see the full profile + assign login
+      const full = btn.dataset.assignmbr;
+      state.selectedMemberFull = state.selectedMemberFull === full ? null : full;
+      memberResignOpen = false; memberResignDraft = {overrideOwing:null, overridePenalty:null, overrideShare:null, paidIn:0};
+      render();
+      setTimeout(() => { const el = document.querySelector('[data-select="' + full + '"]'); if(el) el.scrollIntoView({behavior:'smooth', block:'nearest'}); }, 80);
+    });
+    document.querySelectorAll('[data-delmbr]').forEach(btn => btn.onclick = async (e) => {
+      e.stopPropagation();
+      const m = state.members.find(x => x.full === btn.dataset.delmbr);
+      if(!m) return;
+      const plan = planMemberDeletion([m.full]);
+      const ok = await confirmModal('Delete member', `Delete <b>${escapeHtml(m.full)}</b> and remove their history rows from DataLog? ` +
+        (plan.kept.length ? `The <b>${fmtR(plan.keptPen)}</b> of penalties they already paid stays in the DataLog. ` : `They have no paid penalties on record. `) +
+        `This can't be undone.`, 'Delete', true);
+      if(!ok) return;
+      await applyMemberDeletion([m], plan);
+      toast(m.full + ' deleted.' + (plan.keptPen ? ' ' + fmtR(plan.keptPen) + ' of paid penalties kept.' : ''));
+      render();
+    });
 
     const cancelAddMemberBtn = document.getElementById('cancelAddMemberBtn');
     if(cancelAddMemberBtn) cancelAddMemberBtn.onclick = () => {
@@ -3168,6 +3394,7 @@ function wireMembers(){
       const text = document.getElementById('bulkAddText').value.trim();
       if(!text){ toast('Paste at least one member line.', true); return; }
       const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+      if(pastNewMemberDeadline() && !await confirmModal('New members are closed', newMemberClosedMsg(), 'Add anyway', true)) return;
       const added = []; const skipped = [];
       for(const line of lines){
         const parts = line.split(',').map(p=>p.trim());
@@ -3181,7 +3408,7 @@ function wireMembers(){
       }
       if(added.length){
         Store.persist();
-        await Store.syncTable('mk_members', added, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null}));
+        await Store.syncTable('mk_members', added, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
       }
       toast(`${added.length} member${added.length===1?'':'s'} added${skipped.length?`, ${skipped.length} skipped`:''}.`, skipped.length && !added.length);
       render();
@@ -3205,6 +3432,14 @@ function wireMembers(){
   const selected = state.selectedMemberFull ? state.members.find(m => m.full===state.selectedMemberFull) : null;
   if(selected && can('members')){
     document.getElementById('editMemberBtn').onclick = () => openRenameModal(selected.id);
+    const oopBtn = document.getElementById('toggleOopBtn');
+    if(oopBtn) oopBtn.onclick = async () => {
+      selected.outOfProvince = !selected.outOfProvince;
+      Store.persist();
+      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
+      toast(selected.full + (selected.outOfProvince ? ' marked as out-of-province (exempt from attendance penalties).' : ' marked as in-province.'));
+      render();
+    };
     document.getElementById('deleteMemberBtn').onclick = async () => {
       const plan = planMemberDeletion([selected.full]);
       const ok = await confirmModal('Delete member', `Delete <b>${escapeHtml(selected.full)}</b> and remove their history rows from DataLog? ` +
@@ -3224,6 +3459,7 @@ function wireMembers(){
         <h3>Mark ${escapeHtml(selected.full)} as active again</h3>
         <p>They will appear again in the Main Sheet, Monthly Report, Yearly Contributions and Attendance, and can be captured and penalised like any other member.</p>
         ${oldRows.length ? `<p style="color:var(--red)"><b>Heads up:</b> this member still has ${fmtR(oldRows.reduce((a,d)=>a+(Number(d.contr)||0),0))} of contributions in the current year's DataLog from before they left, and their payout was settled when they resigned. Those amounts would count for them again. It is best to do this after the New Year reset, when last year's rows have been archived.</p>` : ''}
+        ${pastNewMemberDeadline() ? `<p style="color:var(--orange)">${escapeHtml(newMemberClosedMsg())}</p>` : ''}
         <div style="margin-top:10px"><label>Monthly contribution (R) <span class="hint">0 = B2S-only</span></label><input type="number" id="raFixed" value="${Number(selected.fixed)||0}" min="0" step="50"></div>
         <div class="btnrow"><button class="btn secondary" id="raCancel">Cancel</button><button class="btn" id="raOk">Mark as active</button></div>
       </div>`;
@@ -3238,7 +3474,7 @@ function wireMembers(){
         if(last){ last.returnedDate = todayISO(); }
         Store.persist();
         if(last) await Store.syncTable('mk_resignations', [last], r => ({id:r.id, date:r.date, data: JSON.stringify(r)}));
-        await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null}));
+        await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
         back.remove();
         toast(selected.full + ' is active again.');
         render();
@@ -3305,7 +3541,7 @@ function wireMembers(){
       selected.fixed = newFixed;
       Store.persist();
       await Store.syncTable('mk_datalog', newRows, dlToDb);
-      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null}));
+      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
 
       memberDowngradeOpen = false;
       toast(`${selected.full} downgraded to R${newFixed}/month.`);
@@ -3355,7 +3591,7 @@ function wireMembers(){
       Store.persist();
       if(clearingRows.length) await Store.syncTable('mk_datalog', clearingRows, dlToDb);
       await Store.syncTable('mk_resignations', [entry], r => ({id:r.id, date:r.date, data: JSON.stringify(r)}));
-      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null}));
+      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
 
       memberResignOpen = false;
       toast('Resignation settlement recorded — they no longer appear in Main Sheet, Yearly Contributions, or Monthly Report.');
@@ -3369,37 +3605,86 @@ function openRenameModal(memberId){
   if(!member) return;
   const back = document.createElement('div');
   back.className = 'modal-backdrop';
-  back.innerHTML = `<div class="modal">
-    <h3>Edit ${escapeHtml(member.full)}</h3>
-    <div class="grid g2" style="margin-top:10px">
+  back.innerHTML = `<div class="modal" style="max-width:520px">
+    <h3>Edit member — ${escapeHtml(member.full)}</h3>
+    <p class="sub" style="margin-bottom:16px">Change name, contribution amount, or membership status.</p>
+
+    <div style="font-weight:600;font-size:13px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em">Personal details</div>
+    <div class="grid g2" style="margin-bottom:12px">
       <div><label>Surname</label><input type="text" id="rSur" value="${escapeHtml(member.surname)}"></div>
       <div><label>First name</label><input type="text" id="rNam" value="${escapeHtml(member.name)}"></div>
     </div>
-    <div style="margin-top:10px"><label>Fixed contribution (R)</label><input type="number" id="rFixed" value="${member.fixed}"></div>
+
+    <div style="font-weight:600;font-size:13px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em">Contribution &amp; type</div>
+    <div class="grid g2" style="margin-bottom:4px">
+      <div>
+        <label>Fixed monthly contribution (R) <span class="hint">set to 0 for B2S-only</span></label>
+        <input type="number" id="rFixed" value="${member.fixed}" min="0" step="50">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;padding-top:22px">
+        <label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer">
+          <input type="checkbox" id="rB2S" ${Number(member.fixed)===0?'checked':''}> B2S-only (contribution = R 0)
+        </label>
+      </div>
+    </div>
+    <p class="sub" style="margin-bottom:16px">Setting B2S-only automatically sets fixed contribution to 0, exempts the member from attendance penalties and loan eligibility.</p>
+
+    <div style="font-weight:600;font-size:13px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em">Membership status</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;padding:14px;background:var(--panel-2);border-radius:10px">
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+        <input type="radio" name="rStatus" id="rStatusActive" value="active" ${!member.resigned?'checked':''}>
+        <span><b>Active</b> — appears in Main Sheet, Monthly Report and Attendance</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+        <input type="radio" name="rStatus" id="rStatusInactive" value="inactive" ${member.resigned?'checked':''}>
+        <span><b>Inactive / Resigned</b> — hidden from normal views, DataLog history kept</span>
+      </label>
+    </div>
+
+    <div style="font-weight:600;font-size:13px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em">Location</div>
+    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:16px;padding:12px;background:var(--panel-2);border-radius:10px">
+      <input type="checkbox" id="rOop" ${member.outOfProvince?'checked':''}>
+      <span><b>Out of province</b> — exempt from attendance penalties by default</span>
+    </label>
+
     <div class="btnrow">
       <button class="btn secondary" id="rCancel">Cancel</button>
       <button class="btn" id="rSave">Save changes</button>
     </div>
   </div>`;
   document.body.appendChild(back);
+
+  // B2S checkbox ↔ fixed field sync
+  const b2sCheck = back.querySelector('#rB2S');
+  const fixedInput = back.querySelector('#rFixed');
+  b2sCheck.onchange = () => { if(b2sCheck.checked){ fixedInput.value = 0; fixedInput.disabled = true; } else { fixedInput.disabled = false; if(!Number(fixedInput.value)) fixedInput.value = 1000; } };
+  if(b2sCheck.checked) fixedInput.disabled = true;
+  fixedInput.oninput = () => { b2sCheck.checked = Number(fixedInput.value) === 0; };
+
   back.querySelector('#rCancel').onclick = () => back.remove();
   back.onclick = (e) => { if(e.target===back) back.remove(); };
+
   back.querySelector('#rSave').onclick = async () => {
     const newSur = back.querySelector('#rSur').value.trim();
     const newNam = back.querySelector('#rNam').value.trim();
-    const newFixed = Number(back.querySelector('#rFixed').value) || 0;
+    const newFixed = b2sCheck.checked ? 0 : (Number(fixedInput.value) || 0);
+    const newResigned = back.querySelector('#rStatusInactive').checked;
+    const newOop = back.querySelector('#rOop').checked;
     if(!newSur || !newNam){ toast('Enter surname and first name.', true); return; }
     const oldFull = member.full;
     const newFull = newSur + ', ' + newNam;
     member.surname = newSur; member.name = newNam; member.fixed = newFixed; member.full = newFull;
+    member.resigned = newResigned;
+    if(newResigned && !member.resignedDate) member.resignedDate = todayISO();
+    if(!newResigned) member.resignedDate = null;
+    member.outOfProvince = newOop;
     if(oldFull !== newFull){
       state.datalog.forEach(d => { if(d.name===oldFull) d.name = newFull; });
       if(state.selectedMemberFull===oldFull) state.selectedMemberFull = newFull;
     }
     Store.persist();
-    await Store.syncTable('mk_members', [member], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null}));
-    if(oldFull !== newFull) await Store.syncTable('mk_datalog', state.datalog.filter(d=>d.name===newFull),
-      dlToDb);
+    await Store.syncTable('mk_members', [member], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
+    if(oldFull !== newFull) await Store.syncTable('mk_datalog', state.datalog.filter(d=>d.name===newFull), dlToDb);
     back.remove();
     toast('Saved.');
     render();
@@ -3418,6 +3703,7 @@ function viewLoans(){
     const loanEntries = currentEntriesFor(r.member.full).filter(e => Number(e.taken) > 0);
     return loanEntries.length > 0;
   });
+  // Active = still have balance; settled = fully repaid (balance ≤ 0)
   const activeRows = allRows.filter(r => r.loanBalance > 0.5 || r.interestAccrued > 0.5);
   const settledRows = allRows.filter(r => r.loanBalance <= 0.5 && r.interestAccrued <= 0.5);
 
@@ -3547,11 +3833,13 @@ function loanScheduleHtml(r, intRate, missed, intPaidMonths, firstLoan, monthsSi
   const firstIdx = Math.min(...loanMonthIdxs);
   const nowIdx = Number(state.settings.monthsElapsed) || fiscalIndex(currentFiscalMonthGuess());
 
+  // Per-month interest payments from DataLog
   const intByMonth = {};
   entries.filter(e => Number(e.intPay) > 0).forEach(e => {
     const idx = fiscalIndex(e.month);
     intByMonth[idx] = (intByMonth[idx] || 0) + Number(e.intPay);
   });
+  // Per-month penalties from DataLog (interest-related only via source)
   const penByMonth = {};
   entries.filter(e => Number(e.powng) > 0 && e.source === 'interest').forEach(e => {
     const idx = fiscalIndex(e.month);
@@ -3665,6 +3953,7 @@ function loanScheduleHtml(r, intRate, missed, intPaidMonths, firstLoan, monthsSi
     </div>
   </div>`;
 }
+
 function loanExceptionsCardHtml(){
   const list = (state.settings.loanExceptions || []).filter(x => Number(x.year) === Number(state.settings.yearLabel));
   return `<div class="card">
@@ -3687,7 +3976,7 @@ function loanExceptionsCardHtml(){
 }
 
 function wireLoans(){
-  // ── Filter wiring ──────────────────────────────────────────────────
+  // Loan filters
   const statusSel = document.getElementById('loanStatusFilterSel');
   if(statusSel) statusSel.onchange = () => { loanStatusFilter = statusSel.value; render(); };
   const memberSel = document.getElementById('loanMemberFilterSel');
@@ -3695,73 +3984,6 @@ function wireLoans(){
   const clearBtn = document.getElementById('clearLoanFiltersBtn');
   if(clearBtn) clearBtn.onclick = () => { loanStatusFilter = 'all'; loanMemberFilter = ''; render(); };
 
-  // ── New loan form toggle ───────────────────────────────────────────
-  const showNewLoanFormBtn = document.getElementById('showNewLoanFormBtn');
-  const newLoanForm = document.getElementById('newLoanForm');
-  if(showNewLoanFormBtn && newLoanForm){
-    showNewLoanFormBtn.onclick = () => {
-      const isVisible = newLoanForm.style.display !== 'none';
-      newLoanForm.style.display = isVisible ? 'none' : 'block';
-    };
-  }
-  const cancelNewLoanBtn = document.getElementById('cancelNewLoanBtn');
-  if(cancelNewLoanBtn && newLoanForm) cancelNewLoanBtn.onclick = () => { newLoanForm.style.display = 'none'; };
-
-  // ── Expand/collapse loan schedule ─────────────────────────────────
-  document.querySelectorAll('[data-loantoggle]').forEach(btn => btn.onclick = () => {
-    const full = btn.dataset.loantoggle;
-    loanExpandOpen[full] = !loanExpandOpen[full];
-    render();
-  });
-
-  // ── Quick-pay (navigate to data entry) ────────────────────────────
-  document.querySelectorAll('[data-quickpay]').forEach(b => b.onclick = () => {
-    state.selectedMemberFull = b.dataset.quickpay;
-    setRoute('entry');
-  });
-
-  // ── Settle loan ───────────────────────────────────────────────────
-  document.querySelectorAll('[data-settleloan]').forEach(b => b.onclick = async () => {
-    const full = b.dataset.settleloan;
-    const r = allMemberRows().find(r => r.member.full === full);
-    if(!r) return;
-    const ok = await confirmModal('Mark loan settled',
-      `Mark the loan for <b>${escapeHtml(full)}</b> as fully settled?<br><small>Remaining balance: ${fmtR(r.loanBalance)} principal + ${fmtR(r.interestAccrued)} interest.</small>`, 'Mark Settled', false);
-    if(!ok) return;
-    const date = todayISO();
-    const month = currentFiscalMonthGuessFromDate(date);
-    const rows = [];
-    if(r.loanBalance > 0.01){
-      rows.push({id: uid('d'), date: date+'T00:00:00', name: full, month, year: state.settings.yearLabel,
-        contr:0, loanRep: r.loanBalance, intPay:0, pena:0, b2s:0, funeral:0, taken:0, powng:0, source:'manual', note:'Loan settled'});
-    }
-    if(r.interestAccrued > 0.01){
-      rows.push({id: uid('d'), date: date+'T00:00:00', name: full, month, year: state.settings.yearLabel,
-        contr:0, loanRep:0, intPay: r.interestAccrued, pena:0, b2s:0, funeral:0, taken:0, powng:0, source:'manual', note:'Interest settled'});
-    }
-    if(rows.length){
-      state.datalog.push(...rows);
-      Store.persist();
-      await Store.syncTable('mk_datalog', rows, dlToDb);
-    }
-    toast(`Loan settled for ${full}.`); render();
-  });
-
-  // ── Delete loan ───────────────────────────────────────────────────
-  document.querySelectorAll('[data-delloan]').forEach(b => b.onclick = async () => {
-    const full = b.dataset.delloan;
-    const ok = await confirmModal('Delete loan entries',
-      `Delete ALL loan entries (taken, repayments, interest) for <b>${escapeHtml(full)}</b> this year? This cannot be undone.`, 'Delete', true);
-    if(!ok) return;
-    const toDelete = state.datalog.filter(e => e.name === full && (Number(e.taken)>0 || Number(e.loanRep)>0 || (Number(e.intPay)>0 && e.source==='loan')));
-    const ids = toDelete.map(e => e.id);
-    state.datalog = state.datalog.filter(e => !ids.includes(e.id));
-    Store.persist();
-    if(ids.length) await Store.deleteRows('mk_datalog', ids);
-    toast(`Loan entries deleted for ${full}.`); render();
-  });
-
-  // ── Loan exceptions ───────────────────────────────────────────────
   const addEx = document.getElementById('addExceptionBtn');
   if(addEx) addEx.onclick = () => openLoanExceptionModal('', 0);
   document.querySelectorAll('[data-revokeex]').forEach(b => b.onclick = async () => {
@@ -3772,7 +3994,17 @@ function wireLoans(){
     await saveSettingsCloud(); toast('Exception revoked.'); render();
   });
 
-  // ── Add new loan ──────────────────────────────────────────────────
+  // New Loan form toggle
+  const showNewLoanBtn = document.getElementById('showNewLoanFormBtn');
+  if(showNewLoanBtn) showNewLoanBtn.onclick = () => {
+    const f = document.getElementById('newLoanForm');
+    if(f){ f.style.display = f.style.display==='none'?'block':'none'; }
+  };
+  const cancelNewLoanBtn = document.getElementById('cancelNewLoanBtn');
+  if(cancelNewLoanBtn) cancelNewLoanBtn.onclick = () => {
+    const f = document.getElementById('newLoanForm'); if(f) f.style.display='none';
+  };
+
   const addLoanBtn = document.getElementById('addLoanBtn');
   if(addLoanBtn) addLoanBtn.onclick = async () => {
     const memberFull = document.getElementById('lnMember').value;
@@ -3792,24 +4024,109 @@ function wireLoans(){
     Store.persist();
     await Store.syncTable('mk_datalog', [row], dlToDb);
     toast(`Loan of ${fmtR(amount)} recorded for ${memberFull}${notes?' — '+notes:''}.`);
-    if(newLoanForm) newLoanForm.style.display = 'none';
+    const f = document.getElementById('newLoanForm'); if(f) f.style.display='none';
     render();
   };
+
+  // Expand/collapse loan detail
+  document.querySelectorAll('[data-loantoggle]').forEach(btn => btn.onclick = () => {
+    const full = btn.dataset.loantoggle;
+    loanExpandOpen[full] = !loanExpandOpen[full];
+    render();
+  });
+
+  // Quick-pay pencil: navigate to Data Entry pre-selecting this member
+  document.querySelectorAll('[data-quickpay]').forEach(btn => btn.onclick = (e) => {
+    e.stopPropagation();
+    const full = btn.dataset.quickpay;
+    state.selectedMemberFull = full;
+    setRoute('entry');
+  });
+
+  // Mark settled — clears the loan balance by recording a loan repayment equal to the remaining balance
+  document.querySelectorAll('[data-settleloan]').forEach(btn => btn.onclick = async () => {
+    const full = btn.dataset.settleloan;
+    const r = allMemberRows().find(x => x.member.full === full);
+    if(!r) return;
+    const ok = await confirmModal('Mark loan settled',
+      `Mark <b>${escapeHtml(full)}</b>'s loan as settled? This records a loan repayment of ${fmtR(r.loanBalance)} and interest payment of ${fmtR(r.interestAccrued)} in DataLog for today.`, 'Settle', false);
+    if(!ok) return;
+    const today = todayISO(); const month = currentFiscalMonthGuessFromDate(today);
+    const rows = [];
+    if(r.loanBalance > 0.01) rows.push({id:uid('d'),date:today+'T00:00:00',name:full,month,year:state.settings.yearLabel,contr:0,loanRep:r.loanBalance,intPay:0,pena:0,b2s:0,funeral:0,taken:0,powng:0,source:'manual',note:'Loan settled'});
+    if(r.interestAccrued > 0.01) rows.push({id:uid('d'),date:today+'T00:00:00',name:full,month,year:state.settings.yearLabel,contr:0,loanRep:0,intPay:r.interestAccrued,pena:0,b2s:0,funeral:0,taken:0,powng:0,source:'manual',note:'Interest settled'});
+    if(!rows.length){ toast('Nothing to settle.'); return; }
+    state.datalog.push(...rows);
+    Store.persist();
+    await Store.syncTable('mk_datalog', rows, dlToDb);
+    toast(`${full}'s loan marked as settled.`);
+    render();
+  });
+
+  // Delete loan entries
+  document.querySelectorAll('[data-delloan]').forEach(btn => btn.onclick = async () => {
+    const full = btn.dataset.delloan;
+    const loanRows = currentEntriesFor(full).filter(e => Number(e.taken) > 0);
+    if(!loanRows.length){ toast('No loan entries found.', true); return; }
+    const ok = await confirmModal('Delete loan',
+      `Delete all loan entries for <b>${escapeHtml(full)}</b> (${loanRows.length} entry/entries totalling ${fmtR(loanRows.reduce((s,e)=>s+(Number(e.taken)||0),0))})? This cannot be undone.`, 'Delete', true);
+    if(!ok) return;
+    const ids = loanRows.map(e=>e.id);
+    state.datalog = state.datalog.filter(e=>!ids.includes(e.id));
+    Store.persist();
+    await Store.deleteManyRows('mk_datalog', ids);
+    toast(`Loan entries for ${full} deleted.`);
+    render();
+  });
 }
 
 /* ---------------------------------------------------------------------
    VIEW: ATTENDANCE
    --------------------------------------------------------------------- */
-let attDraft = null; // {date, number, notes, statusByMember:{fullName:{status,apology,proxy}}}
+let attDraft = null; // {date, number, notes, venueCost, chairHire, statusByMember:{fullName:{status,apology,proxy}}}
 
 function ensureAttDraft(){
   if(attDraft) return attDraft;
   const last = state.attMeetings[state.attMeetings.length-1];
   attDraft = {
     date: todayISO(), number: last ? (Number(last.number)||0)+1 : 1, notes: '',
+    venueCost: 0, chairHire: 0,
     statusByMember: {}
   };
   return attDraft;
+}
+
+function attendanceYearCardHtml(){
+  if(!feat('attendance')) return '';
+  const meetings = meetingsThisYear();
+  const rows = state.members.filter(m => !m.resigned).slice().sort((a,b)=>(a.surname+a.name).localeCompare(b.surname+b.name)).map(m => attendanceYearRow(m, meetings));
+  const pill = c => ({P:'<span class="pill green">P</span>', A:'<span class="pill orange">A</span>', X:'<span class="pill red">X</span>', E:'<span class="pill gray">E</span>', '-':'<span style="color:var(--muted)">—</span>'}[c]);
+  const totalFines = rows.reduce((t,r)=>t+r.fine,0);
+  return `
+  <div class="card" id="attYearCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div>
+        <h2><span class="dot"></span>Attendance for the year — ${escapeHtml(String(state.settings.yearLabel||''))}</h2>
+        <p class="sub">Every member against every meeting this financial year (${meetings.length} meeting${meetings.length===1?'':'s'} so far).
+          <b>P</b> present &middot; <b>A</b> apology &middot; <b>X</b> absent &middot; <b>E</b> exempted &middot; — not recorded.
+          Year-end fines (on top of the meeting penalties): attended 1 meeting = <b>${fmtR(sv('attOne'))}</b>, attended none = <b>${fmtR(sv('attNone'))}</b>. Only &ldquo;present&rdquo; counts as attended.</p>
+      </div>
+      <button class="btn secondary no-print" id="printAttYearBtn">${icon('printer',15)} Export PDF</button>
+    </div>
+    ${meetings.length===0 ? `<div class="empty">No meetings recorded for this year yet.</div>` : `
+    <div class="tablewrap"><table class="freeze">
+      <thead><tr><th>#</th><th>Member</th>${meetings.map(mt => `<th class="num" title="${escapeHtml(fmtDate(mt.date))}">#${escapeHtml(String(mt.number))}<br><span style="font-weight:400;font-size:10px">${escapeHtml(dayMonth(mt.date))}</span></th>`).join('')}<th class="num">Attended</th><th class="num">Year-end fine</th></tr></thead>
+      <tbody>
+        ${rows.map((r,i) => `<tr style="${r.exempt?'opacity:.55':''}">
+          <td>${i+1}</td><td>${escapeHtml(r.member.full)}${r.exempt?' <span class="pill gray">B2S</span>':''}</td>
+          ${r.cells.map(c => `<td class="num">${pill(c)}</td>`).join('')}
+          <td class="num" style="font-weight:700">${r.attended} / ${r.held}</td>
+          <td class="num">${r.fine ? `<span class="pill red">${fmtR(r.fine)}</span>` : '—'}</td>
+        </tr>`).join('')}
+        <tr class="tot-row"><td colspan="${2+meetings.length+1}">Year-end attendance fines if the year closed now</td><td class="num">${fmtR(totalFines)}</td></tr>
+      </tbody>
+    </table></div>`}
+  </div>`;
 }
 
 function viewAttendance(){
@@ -3823,6 +4140,8 @@ function viewAttendance(){
       <div><label>Meeting Date</label><input type="date" id="atDate" value="${draft.date}"></div>
       <div><label>Meeting #</label><input type="number" id="atNumber" value="${draft.number}"></div>
       <div><label>Notes / Venue</label><input type="text" id="atNotes" value="${escapeHtml(draft.notes)}" placeholder="e.g. Bikhwe Crescent"></div>
+      <div><label>Venue cost (R) <span class="hint">for bank audit</span></label><input type="number" id="atVenue" value="${draft.venueCost||0}" min="0"></div>
+      <div><label>Chair hire (R) <span class="hint">for bank audit</span></label><input type="number" id="atChairs" value="${draft.chairHire||0}" min="0"></div>
     </div>
   </div>
 
@@ -3842,6 +4161,7 @@ function viewAttendance(){
         const pen = exempt ? 0 : computeAttendancePenalty(m, rec.status, rec.apology);
         const st = rec.status;
         const apol = rec.apology === 'Yes';
+        // Determine which button is active
         const presActive = st==='Present';
         const apolActive = st==='Apology' || (st==='Absent' && apol);
         const absActive = st==='Absent' && !apol;
@@ -3871,28 +4191,38 @@ function viewAttendance(){
     </div>
   </div>
 
+  ${attendanceYearCardHtml()}
+
   <div class="card">
     <h2><span class="dot"></span>Past meetings</h2>
     ${past.length===0 ? `<div class="empty">No meetings recorded yet.</div>` : `
     <div class="tablewrap"><table>
-      <thead><tr><th>Meeting #</th><th>Date</th><th>Notes</th><th class="num">Recorded</th><th class="num">Penalised</th><th class="num">Total to collect</th></tr></thead>
+      <thead><tr><th>Meeting #</th><th>Date</th><th>Notes</th><th class="num">Recorded</th><th class="num">Penalised</th><th class="num">Total to collect</th><th class="num">Venue</th><th class="num">Chairs</th></tr></thead>
       <tbody>${past.map(mtg => `<tr>
         <td>${escapeHtml(String(mtg.number))}</td><td>${fmtDate(mtg.date)}</td><td>${escapeHtml(mtg.notes||'—')}</td>
         <td class="num">${mtg.records.length}</td>
         <td class="num">${mtg.records.filter(r => Number(r.penalty)>0).length}</td>
         <td class="num" style="font-weight:700;color:var(--red)">${fmtR(mtg.records.reduce((s2,r)=>s2+(Number(r.penalty)||0),0))}</td>
+        <td class="num">${mtg.venueCost ? fmtR(mtg.venueCost) : '—'}</td>
+        <td class="num">${mtg.chairHire ? fmtR(mtg.chairHire) : '—'}</td>
       </tr>`).join('')}
       <tr class="tot-row"><td colspan="3">All meetings</td><td class="num">${past.reduce((s2,m2)=>s2+m2.records.length,0)}</td>
         <td class="num">${past.reduce((s2,m2)=>s2+m2.records.filter(r=>Number(r.penalty)>0).length,0)}</td>
-        <td class="num">${fmtR(past.reduce((s2,m2)=>s2+m2.records.reduce((s3,r)=>s3+(Number(r.penalty)||0),0),0))}</td></tr></tbody>
+        <td class="num">${fmtR(past.reduce((s2,m2)=>s2+m2.records.reduce((s3,r)=>s3+(Number(r.penalty)||0),0),0))}</td>
+        <td class="num">${fmtR(past.reduce((s2,m2)=>s2+(Number(m2.venueCost)||0),0))}</td>
+        <td class="num">${fmtR(past.reduce((s2,m2)=>s2+(Number(m2.chairHire)||0),0))}</td>
+      </tr></tbody>
     </table></div>`}
   </div>`;
 }
 
 function wireAttendance(){
+  const pAtt = document.getElementById('printAttYearBtn'); if(pAtt) pAtt.onclick = () => exportPdf('landscape');
   document.getElementById('atDate').onchange = e => { ensureAttDraft().date = e.target.value; };
   document.getElementById('atNumber').onchange = e => { ensureAttDraft().number = e.target.value; };
   document.getElementById('atNotes').oninput = e => { ensureAttDraft().notes = e.target.value; };
+  document.getElementById('atVenue').oninput = e => { ensureAttDraft().venueCost = Number(e.target.value)||0; };
+  document.getElementById('atChairs').oninput = e => { ensureAttDraft().chairHire = Number(e.target.value)||0; };
 
   // Attendance button-group: data-att-pick = member full name, data-att-val = Present|Absent+Apology|Absent|Exempted
   document.querySelectorAll('[data-att-pick]').forEach(btn => btn.onclick = () => {
@@ -3927,11 +4257,12 @@ function wireAttendance(){
       'Apply & save', false);
     if(!ok) return;
 
-    const meeting = {id: uid('am'), date: draft.date, number: draft.number, notes: draft.notes, records};
+    const meeting = {id: uid('am'), date: draft.date, number: draft.number, notes: draft.notes,
+      venueCost: Number(draft.venueCost)||0, chairHire: Number(draft.chairHire)||0, records};
     state.attMeetings.push(meeting);
     state.datalog.push(...newRows);
     Store.persist();
-    await Store.syncTable('mk_att_meetings', [meeting], mm => ({id:mm.id, date:mm.date, number:mm.number, notes:mm.notes, records: JSON.stringify(mm.records)}));
+    await Store.syncTable('mk_att_meetings', [meeting], mm => ({id:mm.id, date:mm.date, number:mm.number, notes:mm.notes, venue_cost:mm.venueCost||0, chair_hire:mm.chairHire||0, records: JSON.stringify(mm.records)}));
     if(newRows.length) await Store.syncTable('mk_datalog', newRows, dlToDb);
 
     attDraft = null;
@@ -4005,6 +4336,27 @@ function wireReports(){
 /* ---------------------------------------------------------------------
    VIEW: YEAR-END TOOLS  (pool charge, distribution, B2S payout, new year)
    --------------------------------------------------------------------- */
+function yearEndAttendanceCardHtml(){
+  if(!feat('attendance')) return '';
+  const meetings = meetingsThisYear();
+  const fines = yearEndAttendanceFines();
+  const done = new Set(state.datalog.filter(e => e.source==='attyear').map(e => e.name));
+  const todo = fines.filter(r => !done.has(r.member.full));
+  return `
+  <div class="card">
+    <h2><span class="dot"></span>2b. Year-end attendance fines</h2>
+    <p class="sub">Based on the ${meetings.length} meeting${meetings.length===1?'':'s'} recorded this financial year. A member who attended <b>only 1</b> meeting is fined <b>${fmtR(sv('attOne'))}</b>; one who attended <b>none</b> is fined <b>${fmtR(sv('attNone'))}</b>. These are on top of the per-meeting penalties, are added as penalties owing, and B2S-only members are exempt. Safe to click more than once: anyone already fined is skipped. See the full grid under Attendance.</p>
+    ${meetings.length===0 ? `<div class="empty">No meetings recorded this year, so no fines apply.</div>` : fines.length===0 ? `<div class="empty">Every member attended 2 or more meetings.</div>` : `
+    <div class="tablewrap" style="max-height:240px;overflow-y:auto"><table>
+      <thead><tr><th>Member</th><th class="num">Attended</th><th class="num">Fine</th><th></th></tr></thead>
+      <tbody>${fines.map(r => `<tr><td>${escapeHtml(r.member.full)}</td><td class="num">${r.attended} of ${r.held}</td><td class="num" style="color:var(--red)">${fmtR(r.fine)}</td><td>${done.has(r.member.full)?'<span class="pill green">applied</span>':''}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <div class="btnrow" style="margin-top:14px">
+      <button class="btn" id="applyAttYearBtn" ${todo.length?'':'disabled'}>${icon('calcheck',15)} Apply ${fmtR(todo.reduce((t,r)=>t+r.fine,0))} of fines to ${todo.length} member${todo.length===1?'':'s'}</button>
+    </div>`}
+  </div>`;
+}
+
 function viewNewYear(){
   const s = state.settings;
   const openLoans = allMemberRows().filter(r => r.loanBalance>0.5).length;
@@ -4031,8 +4383,8 @@ function viewNewYear(){
   </div>
 
   <div class="card">
-    <h2><span class="dot"></span>2. Year-end "never paid interest" pool charge</h2>
-    <p class="sub">A flat charge of <b>${fmtR(s.noIntPool)}</b> for every active member who paid <b>no real loan interest</b> at all this year — whether they never took a loan, or took one and only ever paid the non-payment penalty instead of the interest itself. The full amount goes straight into the shared 5% pool (unlike real interest, they get no personal cut back) — this is what makes everyone eligible for a share of the pool. Safe to click more than once: anyone already charged, or who paid real interest, is automatically skipped.</p>
+    <h2><span class="dot"></span>2. Year-end no-loan/no-interest pool charge</h2>
+    <p class="sub">A flat charge of <b>${fmtR(s.noIntPool)}</b> for every active member who neither took a loan nor paid any real interest this year. This is the R200 charge for members who have no loan and therefore contributed nothing to the 5% pool — it goes 100% into the shared pool so everyone still qualifies for a share of it. Safe to click more than once: anyone already charged, or who paid real interest, is automatically skipped.</p>
     ${noIntMembers.length===0 ? `<div class="empty">No active members currently qualify.</div>` : `
     <div class="tablewrap" style="max-height:220px;overflow-y:auto"><table>
       <thead><tr><th>Member</th></tr></thead>
@@ -4043,11 +4395,102 @@ function viewNewYear(){
     </div>`}
   </div>
 
+  ${yearEndAttendanceCardHtml()}
+
+  <div class="card">
+    <h2><span class="dot"></span>2c. Year-end penalties</h2>
+    <p class="sub">Three tools for year-end penalty and interest work. Run <b>Auto-charge</b> first to penalise anyone with a loan who paid no interest. Then record any <b>5% club-share payments</b> from members who chose to pay only their club share. Finally batch any other <b>penalties collected</b> (attendance fines, no-loan charges, etc.).</p>
+
+    <p style="font-weight:600;margin:14px 0 6px">Interest non-payers</p>
+    ${(()=>{
+      const charged = new Set(state.datalog.filter(d => d.year===state.settings.yearLabel && d.source==='yearend' && d.note && d.note.startsWith('Year-end interest non-payment penalty')).map(d=>d.name));
+      const unp = allMemberRows().filter(r => r.loanBalance > 0.5 && r.interestPaid <= 0 && !charged.has(r.member.full));
+      const alreadyCharged = allMemberRows().filter(r => r.loanBalance > 0.5 && r.interestPaid <= 0 && charged.has(r.member.full));
+      return `
+      ${unp.length ? `<div class="tablewrap" style="max-height:180px;overflow-y:auto;margin-bottom:8px"><table>
+        <thead><tr><th>Member — no interest paid, no penalty yet</th><th class="num">Loan balance</th><th class="num">Interest accrued</th></tr></thead>
+        <tbody>${unp.map(r => `<tr><td>${escapeHtml(r.member.full)}</td><td class="num">${fmtR(r.loanBalance)}</td><td class="num">${fmtR(r.interestAccrued)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <div class="btnrow" style="margin-bottom:14px">
+        <button class="btn secondary" id="ip5AutoChargeBtn">${icon('alert',15)} Auto-charge ${unp.length} non-payer${unp.length===1?'':'s'} (${fmtR(sv('intPenalty'))} each)</button>
+      </div>` : `<div class="empty" style="margin-bottom:10px">${charged.size ? 'All non-paying members have already been charged the non-payment penalty.' : 'All members with loans have an interest payment recorded.'}</div>`}
+      ${alreadyCharged.length ? `<p class="sub" style="margin-bottom:12px"><b>${alreadyCharged.length}</b> member${alreadyCharged.length===1?' has':'s have'} already been charged the non-payment penalty this year: ${alreadyCharged.map(r=>escapeHtml(r.member.full)).join(', ')}.</p>` : ''}`;
+    })()}
+
+    <hr style="border:none;border-top:1px solid var(--line);margin:8px 0 14px">
+    <p style="font-weight:600;margin:0 0 6px">5% club-share payments received</p>
+    <p class="sub" style="margin-bottom:8px">Add each member as soon as they pay, then submit the batch. Records as interest paid (intPay); the 95% they don't pay simply isn't allocated to them.</p>
+    <div class="grid g3" id="intPayAddRow">
+      <div><label>Member</label><select id="ip5Member"><option value="">Select member…</option>${memberOptions()}</select></div>
+      <div><label>Amount paid (R) <span class="hint">the 5% club share only</span></label><input type="number" id="ip5Amount" min="0" step="0.01" value="0"></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn secondary" id="ip5AddBtn" style="width:100%">${icon('plus',14)} Add to batch</button></div>
+    </div>
+    <div id="ip5BatchTable" style="margin-top:14px;display:none">
+      <div class="tablewrap"><table>
+        <thead><tr><th>Member</th><th class="num">5% paid (R)</th><th class="no-print"></th></tr></thead>
+        <tbody id="ip5Tbody"></tbody>
+      </table></div>
+      <div class="btnrow" style="margin-top:12px">
+        <button class="btn" id="ip5SubmitBtn">${icon('calcheck',15)} Record interest payments</button>
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--line);margin:14px 0 14px">
+    <p style="font-weight:600;margin:0 0 6px">Other penalties collected</p>
+    <p class="sub" style="margin-bottom:8px">Batch any other penalties (R200 no-attendance, R200/R300 bank visit fines, no-loan charge, etc.). Each goes into the penalty pool.</p>
+    <div class="grid g4" style="margin-top:4px" id="eydAddRow">
+      <div><label>Member</label><select id="eydMember"><option value="">Select member…</option>${memberOptions()}</select></div>
+      <div><label>Penalty amount (R)</label><input type="number" id="eydAmount" min="0" step="0.01" value="0"></div>
+      <div><label>Reason</label><input type="text" id="eydReason" placeholder="e.g. No attendance, No loan taken"></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn secondary" id="eydAddBtn" style="width:100%">${icon('plus',14)} Add to batch</button></div>
+    </div>
+    <div id="eydBatchTable" style="margin-top:14px;display:none">
+      <div class="tablewrap"><table id="eydTable">
+        <thead><tr><th>Member</th><th class="num">Penalty (R)</th><th>Reason</th><th class="no-print"></th></tr></thead>
+        <tbody id="eydTbody"></tbody>
+      </table></div>
+      <div class="btnrow" style="margin-top:12px">
+        <button class="btn" id="eydSubmitBtn">${icon('calcheck',15)} Apply penalties</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="dot"></span>2e. Deduct from allocation</h2>
+    <p class="sub">For members who cannot pay what they owe in cash — the amount is <b>deducted from their year-end payout</b> and <b>added to the penalty pool</b> as if they paid it. Use this for unpaid penalties, interest shortfalls, or any other debt a member is settling from their allocation instead of paying cash. Each entry reduces their gross allocation and funds the pool by the same amount.</p>
+    ${(()=>{
+      const rows = activeMembers().map(computeMemberRow);
+      return `<div class="tablewrap" style="max-height:160px;overflow-y:auto;margin-bottom:10px"><table>
+        <thead><tr><th>Member</th><th class="num">Gross allocation</th><th class="num">Already deducted this card</th></tr></thead>
+        <tbody id="dedAllocPreviewTbody">${rows.map(r => {
+          const ded = state.datalog.filter(d => d.name===r.member.full && d.year===state.settings.yearLabel && d.source==='dedalloc').reduce((s,d)=>s+(Number(d.pena)||0),0);
+          return `<tr><td>${escapeHtml(r.member.full)}</td><td class="num">${fmtR(r.totalAlloc)}</td><td class="num" style="color:${ded?'var(--red)':'inherit'}">${ded?fmtR(ded):'—'}</td></tr>`;
+        }).join('')}</tbody>
+      </table></div>`;
+    })()}
+    <div class="grid g4" style="margin-top:4px" id="dedAllocAddRow">
+      <div><label>Member</label><select id="dedMember"><option value="">Select member…</option>${memberOptions()}</select></div>
+      <div><label>Amount to deduct (R)</label><input type="number" id="dedAmount" min="0" step="0.01" value="0"></div>
+      <div><label>Reason</label><input type="text" id="dedReason" placeholder="e.g. Unpaid interest, Outstanding penalty"></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn secondary" id="dedAddBtn" style="width:100%">${icon('plus',14)} Add to batch</button></div>
+    </div>
+    <div id="dedBatchTable" style="margin-top:14px;display:none">
+      <div class="tablewrap"><table id="dedTable">
+        <thead><tr><th>Member</th><th class="num">Deducted (R)</th><th>Reason</th><th class="no-print"></th></tr></thead>
+        <tbody id="dedTbody"></tbody>
+      </table></div>
+      <div class="btnrow" style="margin-top:12px">
+        <button class="btn" id="dedSubmitBtn">${icon('calcheck',15)} Apply deductions</button>
+      </div>
+    </div>
+  </div>
+
   <div class="card">
     <h2><span class="dot"></span>3. Bank interest &amp; penalty pool</h2>
     <p class="sub">Two more things that feed into everyone's year-end allocation, split evenly across all active members. Set them here so they're front-and-center at distribution time, not buried in Settings.</p>
     <div class="grid g3">
       <div><label>Bank interest earned this year (R)</label><input type="number" id="yeBankInterest" value="${s.bankInterest||0}"></div>
+      <div><label>Operational reserve (R) <span class="hint">set aside for next year's operations — not shared with members</span></label><input type="number" id="yeBankReserve" value="${s.bankReserve||0}"></div>
       <div><label>Function fund cost (R) <span class="hint">deducted from the penalty pool before splitting</span></label><input type="number" id="yeFunctionFundCost" value="${s.functionFundCost||0}"></div>
       <div><label>Apply penalty share this year?</label>
         <select id="yeApplyPenaltyShare"><option value="YES" ${s.applyPenaltyShare==='YES'?'selected':''}>Yes</option><option value="NO" ${s.applyPenaltyShare!=='YES'?'selected':''}>No</option></select></div>
@@ -4064,6 +4507,9 @@ function viewNewYear(){
         <tr style="font-weight:700"><td>Shared between ${pb.n} active member${pb.n===1?'':'s'}</td><td class="num">${fmtR(pb.net)} (${fmtR(pb.perMember)} each)</td></tr>
       </tbody></table></div>`; })()}
     <div class="grid g3" style="margin-top:14px">
+      <div class="kpi"><div class="v">${fmtR(Number(s.bankInterest)||0)}</div><div class="l">Total bank interest earned</div></div>
+      <div class="kpi"><div class="v">${fmtR(Number(s.bankReserve||0)||0)}</div><div class="l">Less: operational reserve (moved to ops account)</div></div>
+      <div class="kpi"><div class="v">${fmtR(Math.max((Number(s.bankInterest)||0)-(Number(s.bankReserve||0)||0),0))}</div><div class="l">Distributable bank interest</div></div>
       <div class="kpi"><div class="v">${fmtR(bankInterestPerActiveMember())}</div><div class="l">Bank interest, per active member</div></div>
       <div class="kpi"><div class="v">${fmtR(s.applyPenaltyShare==='YES' ? penaltySharePerActiveMember() : 0)}</div><div class="l">Penalty pool, per active member${s.applyPenaltyShare==='YES'?'':' (currently off)'}</div></div>
       <div class="kpi"><div class="v">${fmtR(state.datalog.reduce((s2,d)=>s2+(Number(d.pena)||0),0))}</div><div class="l">Total penalties paid this year (before fund cost)</div></div>
@@ -4073,17 +4519,19 @@ function viewNewYear(){
 
   <div class="card">
     <h2><span class="dot"></span>4. Year-end distribution</h2>
-    <p class="sub">Loans are <b>never</b> deducted during the year — only now, right before closing the year. This subtracts each member's remaining unpaid loan (the loan amount only — unpaid interest is not deducted) from their allocation and records it as settled. Run the steps above first — this figure already includes bank interest and the penalty pool.</p>
-    <div class="grid g3" style="margin-bottom:14px">
+    <p class="sub">Loans are <b>never</b> deducted during the year — only now, right before closing the year. This subtracts each member's remaining unpaid loan from their allocation and records it as settled. It also takes <b>${fmtR(funeralDeductAmt())}</b> of the ${fmtR(sv('funeralFee'))} funeral policy off every regular member's payout — this comes from the year-end allocation (which includes the penalty pool share), not from their monthly contributions. That is recorded as the first part of the new year's policy; members must pay the other ${fmtR(sv('funeralFee')-funeralDeductAmt())} before April. Run the steps above first — this figure already includes bank interest and the penalty pool.</p>
+    <div class="grid g4" style="margin-bottom:14px">
       <div class="kpi"><div class="v">${fmtR(totalNetPayout)}</div><div class="l">Total net payout</div></div>
       <div class="kpi"><div class="v">${fmtR(totalDeduction)}</div><div class="l">Total loans deducted</div></div>
+      <div class="kpi"><div class="v">${fmtR(distRows.reduce((t,r)=>t+r.funeral,0))}</div><div class="l">Funeral policy deducted (${distRows.filter(r=>r.funeral>0).length} regular members)</div></div>
       <div class="kpi"><div class="v">${distRows.filter(r=>r.stillOwed>0).length}</div><div class="l">Members who still owe after offset</div></div>
     </div>
     <div class="tablewrap" style="max-height:280px;overflow-y:auto"><table>
-      <thead><tr><th>Member</th><th class="num">Gross Allocation</th><th class="num">Loan Deducted</th><th class="num">Net Payout</th><th class="num">Still Owed</th></tr></thead>
+      <thead><tr><th>Member</th><th class="num">Gross Allocation</th><th class="num">Loan Deducted</th><th class="num">Funeral policy</th><th class="num">Net Payout</th><th class="num">Still Owed</th></tr></thead>
       <tbody>${distRows.map(r => `<tr>
         <td>${escapeHtml(r.member.full)}</td><td class="num">${fmtR(r.grossAlloc)}</td>
         <td class="num" style="color:${r.deduction?'var(--orange)':'inherit'}">${r.deduction?fmtR(r.deduction):'—'}</td>
+        <td class="num" style="color:${r.funeral?'var(--orange)':'inherit'}">${r.funeral?fmtR(r.funeral):'—'}</td>
         <td class="num" style="font-weight:700;color:var(--green)">${fmtR(r.netPayout)}</td>
         <td class="num" style="color:${r.stillOwed?'var(--red)':'inherit'}">${r.stillOwed?fmtR(r.stillOwed):'—'}</td>
       </tr>`).join('')}</tbody>
@@ -4109,6 +4557,24 @@ function viewNewYear(){
       <button class="btn danger" id="nyGoBtn">${icon('refresh',15)} Close ${escapeHtml(String(s.yearLabel||''))} &amp; start new year</button>
     </div>
   </div>
+
+  ${(()=>{
+    const prevYearRows = state.datalog.filter(d => d.year !== state.settings.yearLabel);
+    const prevYears = [...new Set(prevYearRows.map(d => d.year))].sort((a,b)=>b-a);
+    if(prevYears.length === 0) return '';
+    return `<div class="card">
+    <h2><span class="dot"></span>Previous year data (read-only)</h2>
+    <p class="sub">These rows from past years are kept in the DataLog for reference. They are read-only — you cannot edit them, but you can delete a whole year when you no longer need it. The archive above is a separate snapshot of each year that you can export as a spreadsheet.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Year</th><th class="num">Rows</th><th class="no-print"></th></tr></thead>
+      <tbody>${prevYears.map(yr => {
+        const count = prevYearRows.filter(d=>d.year===yr).length;
+        return `<tr><td>${escapeHtml(String(yr))}</td><td class="num">${count}</td>
+          <td class="no-print"><button class="btn danger sm" id="delPrevYrBtn_${yr}">${icon('trash',12)} Delete ${escapeHtml(String(yr))} data</button></td></tr>`;
+      }).join('')}</tbody>
+    </table></div>
+  </div>`;
+  })()}
 
   <div class="card">
     <h2><span class="dot"></span>Archived years</h2>
@@ -4172,9 +4638,27 @@ function wireNewYear(){
     exportedArchiveIds.delete(a.id);
     Store.persist(); toast(`${a.year} archive deleted.`); render();
   });
+  // Wire "Delete previous year data" buttons
+  document.querySelectorAll('[id^="delPrevYrBtn_"]').forEach(btn => {
+    const yr = Number(btn.id.replace('delPrevYrBtn_',''));
+    btn.onclick = async () => {
+      const rows = state.datalog.filter(d => d.year === yr);
+      const ok = await confirmModal(
+        `Delete ${yr} data from DataLog`,
+        `This removes all ${rows.length} DataLog rows from ${yr}. The archive snapshot for ${yr} (if it exists) is kept separately and can still be exported. Are you sure?`,
+        'Delete permanently', true);
+      if(!ok) return;
+      state.datalog = state.datalog.filter(d => d.year !== yr);
+      Store.persist();
+      await Store.deleteRowsByYear('mk_datalog', yr);
+      toast(`${yr} data deleted from DataLog.`); render();
+    };
+  });
+
   const saveYeBtn = document.getElementById('saveYeSettingsBtn');
   if(saveYeBtn) saveYeBtn.onclick = async () => {
     state.settings.bankInterest = Number(document.getElementById('yeBankInterest').value) || 0;
+    state.settings.bankReserve = Number(document.getElementById('yeBankReserve').value) || 0;
     state.settings.functionFundCost = Number(document.getElementById('yeFunctionFundCost').value) || 0;
     state.settings.applyPenaltyShare = document.getElementById('yeApplyPenaltyShare').value;
     Store.persist();
@@ -4183,19 +4667,241 @@ function wireNewYear(){
     render();
   };
 
-  const distributeB2sBtn = document.getElementById('distributeB2sBtn');
-  if(distributeB2sBtn) distributeB2sBtn.onclick = async () => {
-    const b2sRows = allMemberRows().filter(r => r.b2sTotal > 0.5);
-    const ok = await confirmModal('Distribute B2S',
-      `Pay out ${fmtR(b2sRows.reduce((s,r)=>s+r.b2sTotal,0))} of B2S to ${b2sRows.length} member${b2sRows.length===1?'':'s'} and reset their B2S fund to zero. Continue?`,
-      'Distribute', false);
+  // 5% interest payment batch (card 2c)
+  let ip5Batch = []; // [{member, amount}]
+  function ip5RenderBatch(){
+    const tbody = document.getElementById('ip5Tbody');
+    const tbl = document.getElementById('ip5BatchTable');
+    if(!tbody) return;
+    if(ip5Batch.length===0){ tbl.style.display='none'; return; }
+    tbl.style.display='';
+    tbody.innerHTML = ip5Batch.map((item,i) => `<tr>
+      <td>${escapeHtml(item.member)}</td>
+      <td class="num">${fmtR(item.amount)}</td>
+      <td class="no-print"><button class="btn secondary sm" data-ip5-remove="${i}">${icon('trash',12)}</button></td>
+    </tr>`).join('');
+    tbody.querySelectorAll('[data-ip5-remove]').forEach(b => b.onclick = () => {
+      ip5Batch.splice(Number(b.dataset.ip5Remove), 1); ip5RenderBatch();
+    });
+  }
+  ip5RenderBatch();
+
+  // Auto-charge non-payment penalty for members with a loan and zero interest paid
+  const ip5AutoChargeBtn = document.getElementById('ip5AutoChargeBtn');
+  if(ip5AutoChargeBtn) ip5AutoChargeBtn.onclick = async () => {
+    const charged = new Set(state.datalog.filter(d => d.year===state.settings.yearLabel && d.source==='yearend' && d.note && d.note.startsWith('Year-end interest non-payment penalty')).map(d=>d.name));
+    const targets = allMemberRows().filter(r => r.loanBalance > 0.5 && r.interestPaid <= 0 && !charged.has(r.member.full));
+    if(targets.length === 0){ toast('No members to charge — all non-payers already charged.', true); return; }
+    const penAmt = Number(state.settings.intPenalty) || 0;
+    if(penAmt <= 0){ toast('Interest non-payment penalty (intPenalty) is not set in Settings.', true); return; }
+    const ok = await confirmModal('Auto-charge interest non-payment penalty',
+      `Charge the ${fmtR(penAmt)} non-payment penalty to ${targets.length} member${targets.length===1?'':'s'} who took a loan but paid no interest this year:\n\n${targets.map(r=>r.member.full).join(', ')}.\n\nThis goes into the penalty pool. Continue?`,
+      'Charge all', true);
     if(!ok) return;
-    const rows = b2sRows.map(r => ({id: uid('d'), date: todayISO()+'T00:00:00', name: r.member.full, month: MONTHS[1],
-      year: state.settings.yearLabel, contr:0, loanRep:0, intPay:0, pena:0, b2s: -r.b2sTotal, funeral:0, taken:0, powng:0, source:'b2s'}));
+    const month = MONTHS[MONTHS.length-1]; // last fiscal month (November)
+    const rows = targets.map(r => ({
+      id:uid('d'), date:todayISO()+'T00:00:00', name:r.member.full, month, year:state.settings.yearLabel,
+      contr:0, loanRep:0, intPay:0, pena:penAmt, b2s:0, funeral:0, taken:0, powng:0,
+      source:'yearend', note:`Year-end interest non-payment penalty (loan: ${fmtR(r.loanBalance)})`
+    }));
     state.datalog.push(...rows);
     Store.persist();
     await Store.syncTable('mk_datalog', rows, dlToDb);
-    toast(`B2S distributed to ${rows.length} member${rows.length===1?'':'s'}.`);
+    toast(`${rows.length} non-payment penalt${rows.length===1?'y':'ies'} charged.`);
+    render();
+  };
+
+  const ip5AddBtn = document.getElementById('ip5AddBtn');
+  if(ip5AddBtn) ip5AddBtn.onclick = () => {
+    const memberEl = document.getElementById('ip5Member');
+    const amountEl = document.getElementById('ip5Amount');
+    const member = memberEl ? memberEl.value : '';
+    const amount = Number(amountEl ? amountEl.value : 0) || 0;
+    if(!member){ toast('Select a member.', true); return; }
+    if(amount <= 0){ toast('Enter the amount paid (the 5% club share).', true); return; }
+    ip5Batch.push({member, amount});
+    if(memberEl) memberEl.value = '';
+    if(amountEl) amountEl.value = '0';
+    ip5RenderBatch();
+  };
+  const ip5SubmitBtn = document.getElementById('ip5SubmitBtn');
+  if(ip5SubmitBtn) ip5SubmitBtn.onclick = async () => {
+    if(ip5Batch.length===0){ toast('Nothing in the batch yet.', true); return; }
+    const total = ip5Batch.reduce((s,i)=>s+i.amount, 0);
+    const ok = await confirmModal('Record 5% interest payments',
+      `Record ${ip5Batch.length} payment${ip5Batch.length===1?'':'s'} totalling ${fmtR(total)} as interest paid (5% club share). Continue?`,
+      'Record', false);
+    if(!ok) return;
+    const month = MONTHS[MONTHS.length-1]; // last fiscal month (November)
+    const rows = ip5Batch.map(item => ({
+      id:uid('d'), date:todayISO()+'T00:00:00', name:item.member, month, year:state.settings.yearLabel,
+      contr:0, loanRep:0, intPay:item.amount, pena:0, b2s:0, funeral:0, taken:0, powng:0,
+      source:'yearend', note:`Year-end: 5% club share paid (${fmtR(item.amount)})`
+    }));
+    state.datalog.push(...rows);
+    Store.persist();
+    await Store.syncTable('mk_datalog', rows, dlToDb);
+    ip5Batch = [];
+    ip5RenderBatch();
+    toast(`${rows.length} interest payment${rows.length===1?'':'s'} recorded.`);
+    render();
+  };
+
+  // End-year penalty deductions batch (card 2d)
+  let eydBatch = []; // [{member, amount, reason}]
+  function eydRenderBatch(){
+    const tbody = document.getElementById('eydTbody');
+    const tbl = document.getElementById('eydBatchTable');
+    if(!tbody) return;
+    if(eydBatch.length===0){ tbl.style.display='none'; return; }
+    tbl.style.display='';
+    tbody.innerHTML = eydBatch.map((item,i) => `<tr>
+      <td>${escapeHtml(item.member)}</td>
+      <td class="num" style="color:var(--red)">${fmtR(item.amount)}</td>
+      <td>${escapeHtml(item.reason)}</td>
+      <td class="no-print"><button class="btn secondary sm" data-eyd-remove="${i}">${icon('trash',12)}</button></td>
+    </tr>`).join('');
+    tbody.querySelectorAll('[data-eyd-remove]').forEach(b => b.onclick = () => {
+      eydBatch.splice(Number(b.dataset.eydRemove), 1); eydRenderBatch();
+    });
+  }
+  eydRenderBatch(); // restore remove buttons after re-render
+  const eydAddBtn = document.getElementById('eydAddBtn');
+  if(eydAddBtn) eydAddBtn.onclick = () => {
+    const memberEl = document.getElementById('eydMember');
+    const amountEl = document.getElementById('eydAmount');
+    const reasonEl = document.getElementById('eydReason');
+    const member = memberEl ? memberEl.value : '';
+    const amount = Number(amountEl ? amountEl.value : 0) || 0;
+    const reason = reasonEl ? reasonEl.value.trim() : '';
+    if(!member){ toast('Select a member.', true); return; }
+    if(amount <= 0){ toast('Enter a penalty amount greater than 0.', true); return; }
+    if(!reason){ toast('Enter a reason for the penalty.', true); return; }
+    eydBatch.push({member, amount, reason});
+    if(memberEl) memberEl.value = '';
+    if(amountEl) amountEl.value = '0';
+    if(reasonEl) reasonEl.value = '';
+    eydRenderBatch();
+  };
+  const eydSubmitBtn = document.getElementById('eydSubmitBtn');
+  if(eydSubmitBtn) eydSubmitBtn.onclick = async () => {
+    if(eydBatch.length===0){ toast('Nothing in the batch yet.', true); return; }
+    const totalPenalty = eydBatch.reduce((s,i)=>s+i.amount, 0);
+    const ok = await confirmModal('Apply year-end penalties',
+      `Record ${eydBatch.length} penalt${eydBatch.length===1?'y':'ies'} totalling ${fmtR(totalPenalty)} to the penalty pool. Continue?`,
+      'Apply', false);
+    if(!ok) return;
+    const month = MONTHS[MONTHS.length-1]; // last month of fiscal year (November)
+    const rows = eydBatch.map(item => ({
+      id:uid('d'), date:todayISO()+'T00:00:00', name:item.member, month, year:state.settings.yearLabel,
+      contr:0, loanRep:0, intPay:0, pena:item.amount, b2s:0, funeral:0, taken:0, powng:0,
+      source:'yearend', note:`Year-end penalty: ${item.reason}`
+    }));
+    state.datalog.push(...rows);
+    Store.persist();
+    await Store.syncTable('mk_datalog', rows, dlToDb);
+    eydBatch = [];
+    eydRenderBatch();
+    toast(`${rows.length} year-end penalt${rows.length===1?'y':'ies'} recorded.`);
+    render();
+  };
+
+  // Deduct from allocation batch (card 2e)
+  let dedBatch = []; // [{member, amount, reason}]
+  function dedRenderBatch(){
+    const tbody = document.getElementById('dedTbody');
+    const tbl = document.getElementById('dedBatchTable');
+    if(!tbody) return;
+    if(dedBatch.length===0){ tbl.style.display='none'; return; }
+    tbl.style.display='';
+    tbody.innerHTML = dedBatch.map((item,i) => `<tr>
+      <td>${escapeHtml(item.member)}</td>
+      <td class="num" style="color:var(--red)">${fmtR(item.amount)}</td>
+      <td>${escapeHtml(item.reason)}</td>
+      <td class="no-print"><button class="btn secondary sm" data-ded-remove="${i}">${icon('trash',12)}</button></td>
+    </tr>`).join('');
+    tbody.querySelectorAll('[data-ded-remove]').forEach(b => b.onclick = () => {
+      dedBatch.splice(Number(b.dataset.dedRemove), 1); dedRenderBatch();
+    });
+  }
+  dedRenderBatch();
+  const dedAddBtn = document.getElementById('dedAddBtn');
+  if(dedAddBtn) dedAddBtn.onclick = () => {
+    const memberEl = document.getElementById('dedMember');
+    const amountEl = document.getElementById('dedAmount');
+    const reasonEl = document.getElementById('dedReason');
+    const member = memberEl ? memberEl.value : '';
+    const amount = Number(amountEl ? amountEl.value : 0) || 0;
+    const reason = reasonEl ? reasonEl.value.trim() : '';
+    if(!member){ toast('Select a member.', true); return; }
+    if(amount <= 0){ toast('Enter an amount greater than 0.', true); return; }
+    if(!reason){ toast('Enter a reason for the deduction.', true); return; }
+    // Warn if deduction exceeds their gross allocation
+    const memberRow = allMemberRows().find(r => r.member.full === member);
+    const alreadyDed = dedBatch.filter(i => i.member===member).reduce((s,i)=>s+i.amount,0);
+    if(memberRow && (alreadyDed + amount) > memberRow.totalAlloc + 0.01){
+      toast(`Warning: total deductions for ${member} (${fmtR(alreadyDed+amount)}) exceed their gross allocation (${fmtR(memberRow.totalAlloc)}). They would still owe the difference.`, true);
+    }
+    dedBatch.push({member, amount, reason});
+    if(memberEl) memberEl.value = '';
+    if(amountEl) amountEl.value = '0';
+    if(reasonEl) reasonEl.value = '';
+    dedRenderBatch();
+  };
+  const dedSubmitBtn = document.getElementById('dedSubmitBtn');
+  if(dedSubmitBtn) dedSubmitBtn.onclick = async () => {
+    if(dedBatch.length===0){ toast('Nothing in the batch yet.', true); return; }
+    const totalDed = dedBatch.reduce((s,i)=>s+i.amount, 0);
+    const ok = await confirmModal('Apply allocation deductions',
+      `Deduct ${fmtR(totalDed)} from ${dedBatch.length} member${dedBatch.length===1?"'s":"s'"} year-end payout and add it to the penalty pool. This records a negative contribution and a penalty paid for each member. Continue?`,
+      'Apply', false);
+    if(!ok) return;
+    const month = MONTHS[MONTHS.length-1];
+    const rows = dedBatch.flatMap(item => [
+      // Penalty paid — funds the pool
+      { id:uid('d'), date:todayISO()+'T00:00:00', name:item.member, month, year:state.settings.yearLabel,
+        contr:0, loanRep:0, intPay:0, pena:item.amount, b2s:0, funeral:0, taken:0, powng:0,
+        source:'dedalloc', note:`Year-end deduction from allocation: ${item.reason}` },
+      // Negative contribution — reduces their gross allocation / payout by the same amount
+      { id:uid('d'), date:todayISO()+'T00:00:00', name:item.member, month, year:state.settings.yearLabel,
+        contr:-item.amount, loanRep:0, intPay:0, pena:0, b2s:0, funeral:0, taken:0, powng:0,
+        source:'dedalloc', note:`Year-end deduction from allocation (offset): ${item.reason}` }
+    ]);
+    state.datalog.push(...rows);
+    Store.persist();
+    await Store.syncTable('mk_datalog', rows, dlToDb);
+    const dedCount = rows.length / 2;
+    dedBatch = [];
+    dedRenderBatch();
+    toast(`${dedCount} deduction${dedCount===1?'':'s'} applied.`);
+    render();
+  };
+
+  const distributeB2sBtn = document.getElementById('distributeB2sBtn');
+  if(distributeB2sBtn) distributeB2sBtn.onclick = async () => {
+    const b2sRows = allMemberRows().filter(r => r.b2sTotal > 0.5 || r.bankShare > 0.005);
+    const bankPerMember = bankInterestPerActiveMember();
+    const totalB2s = b2sRows.reduce((s,r)=>s+r.b2sTotal,0);
+    const totalBank = bankPerMember > 0 ? b2sRows.length * bankPerMember : 0;
+    const bankNote = bankPerMember > 0 ? ` and their bank interest share (${fmtR(bankPerMember)} each, ${fmtR(totalBank)} total)` : '';
+    const ok = await confirmModal('Distribute B2S',
+      `Pay out ${fmtR(totalB2s)} of B2S to ${b2sRows.length} member${b2sRows.length===1?'':'s'}${bankNote} and reset their B2S fund to zero. Continue?`,
+      'Distribute', false);
+    if(!ok) return;
+    const rows = [];
+    for(const r of b2sRows){
+      if(r.b2sTotal > 0.5) rows.push({id: uid('d'), date: todayISO()+'T00:00:00', name: r.member.full, month: MONTHS[1],
+        year: state.settings.yearLabel, contr:0, loanRep:0, intPay:0, pena:0, b2s: -r.b2sTotal, funeral:0, taken:0, powng:0, source:'b2s',
+        note: bankPerMember > 0 ? `B2S payout includes bank interest share of ${fmtR(bankPerMember)}` : ''});
+      // Bank interest is paid out as a separate b2s line so it's clearly visible
+      if(bankPerMember > 0.005) rows.push({id: uid('d'), date: todayISO()+'T00:00:00', name: r.member.full, month: MONTHS[1],
+        year: state.settings.yearLabel, contr:0, loanRep:0, intPay:0, pena:0, b2s: bankPerMember, funeral:0, taken:0, powng:0, source:'b2s',
+        note: `Bank interest share paid at B2S distribution`});
+    }
+    state.datalog.push(...rows);
+    Store.persist();
+    await Store.syncTable('mk_datalog', rows, dlToDb);
+    toast(`B2S distributed to ${b2sRows.length} member${b2sRows.length===1?'':'s'}.`);
     render();
   };
 
@@ -4227,6 +4933,25 @@ function wireNewYear(){
     Store.persist();
     await Store.syncTable('mk_datalog', rows, dlToDb);
     toast(`Distribution finalized for ${toSettle.length} member${toSettle.length===1?'':'s'}.`);
+    render();
+  };
+
+  const applyAttYearBtn = document.getElementById('applyAttYearBtn');
+  if(applyAttYearBtn) applyAttYearBtn.onclick = async () => {
+    const done = new Set(state.datalog.filter(e => e.source==='attyear').map(e => e.name));
+    const todo = yearEndAttendanceFines().filter(r => !done.has(r.member.full));
+    if(todo.length===0){ toast('Nobody left to fine.'); return; }
+    const ok = await confirmModal('Year-end attendance fines',
+      `Add ${fmtR(todo.reduce((t,r)=>t+r.fine,0))} of attendance fines (${todo.filter(r=>r.attended===0).length} who attended none, ${todo.filter(r=>r.attended===1).length} who attended only 1 meeting) to ${todo.length} member${todo.length===1?'':'s'} as penalties owing. Continue?`,
+      'Apply fines', false);
+    if(!ok) return;
+    const rows = todo.map(r => ({id: uid('d'), date: todayISO()+'T00:00:00', name: r.member.full, month: MONTHS[MONTHS.length-1],
+      year: state.settings.yearLabel, contr:0, loanRep:0, intPay:0, pena:0, b2s:0, funeral:0, taken:0, powng: r.fine, source:'attyear',
+      note: r.attended===0 ? `Year-end attendance fine: attended none of ${r.held} meetings, ${fmtR(r.fine)}` : `Year-end attendance fine: attended only 1 of ${r.held} meetings, ${fmtR(r.fine)}`}));
+    state.datalog.push(...rows);
+    Store.persist();
+    await Store.syncTable('mk_datalog', rows, dlToDb);
+    toast(`${rows.length} attendance fine${rows.length===1?'':'s'} applied.`);
     render();
   };
 
@@ -4266,11 +4991,13 @@ function wireNewYear(){
         totalUndistributedB2s > 0.5
           ? ` <b>${fmtR(totalUndistributedB2s)}</b> of B2S across ${undistributedB2s.length} member${undistributedB2s.length===1?'':'s'} hasn't been distributed yet — closing the year now leaves it sitting in the archive, not paid out. Cancel and run "Distribute B2S" (step 1) first if that's not intentional.`
           : ''
-      } The archive is kept and can be exported or deleted later from Archived years. Continue?`,
+      } ${fmtR(funeralDeductAmt())} of the ${fmtR(sv('funeralFee'))} funeral policy will be recorded as paid for ${newYear} for every regular member; they must pay the other ${fmtR(sv('funeralFee')-funeralDeductAmt())} before ${funeralBeforeLabel()}. The archive is kept and can be exported or deleted later from Archived years. Continue?`,
       'Close year', true);
     if(!ok) return;
 
-    const archive = {id: uid('ar'), year: state.settings.yearLabel, closedAt: todayISO(), datalog: state.datalog};
+    // Archive is a snapshot of the closing year's rows only (not all previous years already in state)
+    const closingYearRows = state.datalog.filter(d => d.year === state.settings.yearLabel);
+    const archive = {id: uid('ar'), year: state.settings.yearLabel, closedAt: todayISO(), datalog: closingYearRows};
     state.archives.push(archive);
 
     const carryRows = [];
@@ -4290,18 +5017,41 @@ function wireNewYear(){
       }
     }
 
-    state.datalog = carryRows;
+    // Funeral policy: the fee taken from each regular member's payout counts as paid for the whole of the new year.
+    const fprem = funeralDeductAmt();
+    if(!state.settings.funeralFromYear) state.settings.funeralFromYear = Number(state.settings.yearLabel) + 1;
+    if(fprem > 0){
+      for(const m of activeMembers()){
+        if(Number(m.fixed) > 0){
+          carryRows.push({id: uid('d'), date: todayISO()+'T00:00:00', name: m.full, month: MONTHS[0], year: newYear,
+            contr:0, loanRep:0, intPay:0, pena:0, b2s:0, funeral: fprem, taken:0, powng:0, source:'funeralcarry',
+            note: `Funeral policy ${fmtR(fprem)} deducted from last year's payout, the first part of ${newYear}'s ${fmtR(sv('funeralFee'))} policy; the rest is due before ${funeralBeforeLabel()}`});
+        }
+      }
+    }
+    // Keep ALL existing DataLog rows in memory — they become read-only prior-year data visible
+    // in the "Previous year data" section. Only append the new carryRows for the new year.
+    // (currentEntriesFor() already filters by yearLabel, so old rows never show up in live entry views.)
+    state.datalog = state.datalog.concat(carryRows);
     state.settings.yearLabel = newYear;
     state.settings.monthsElapsed = 1;
+    // Reset year-specific figures so they don't carry into the new year accidentally
+    state.settings.bankInterest = 0;
+    // the operational reserve is a standing amount: it carries into the new year until the club changes it
+    state.settings.functionFundCost = 0;
+    state.settings.applyPenaltyShare = 'NO';
     if(resetFixed) state.members.forEach(m => m.fixed = 0);
 
     Store.persist();
     await Store.syncTable('mk_archives', [archive], a => ({id:a.id, year:a.year, closed_at:a.closedAt, datalog: JSON.stringify(a.datalog)}));
-    await Store.replaceAllInTable('mk_datalog', state.datalog, dlToDb);
+    // Add only the new carryRows to the cloud — old rows stay in mk_datalog as read-only previous year data
+    if(carryRows.length) await Store.syncTable('mk_datalog', carryRows, dlToDb);
+    // NOTE: we intentionally do NOT delete old year rows from mk_datalog — they remain visible
+    // in the "Previous year data" section and can be deleted manually there when no longer needed.
     await Store.syncTable('mk_settings', [{id:settingsId()}], () => ({id:settingsId(), data: JSON.stringify(state.settings)}));
-    if(resetFixed) await Store.syncTable('mk_members', state.members, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null}));
+    if(resetFixed) await Store.syncTable('mk_members', state.members, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
 
-    toast(`${newYear} started. ${archive.datalog.length} rows archived.`);
+    toast(`${newYear} started. ${archive.datalog.length} rows archived. Previous year data is kept read-only — delete it from the "Previous year data" section when ready.`);
     setRoute('sheet');
   };
 }
@@ -4325,6 +5075,8 @@ function viewSettings(){
     </div>
     <div style="margin-top:14px"><label>Bank signatories <span class="hint">comma-separated — used as suggestions in Bank Audit</span></label>
       <input type="text" id="stBankSignatories" value="${escapeHtml((s.bankSignatories||[]).join(', '))}" placeholder="e.g. Jane Dlamini, Sipho Nkosi"></div>
+    <div style="margin-top:14px"><label>Appointed auditors <span class="hint">comma-separated — shown as a dropdown when signing off a member audit</span></label>
+      <input type="text" id="stAuditors" value="${escapeHtml((s.auditors||[]).join(', '))}" placeholder="Abongile Maphila, Sipho Manjenjalo"></div>
   </div>
 
   <div class="card">
@@ -4343,9 +5095,18 @@ function viewSettings(){
       <div><label>Attendance — apology</label><input type="number" id="stAttApology" value="${s.attApology}"></div>
       <div><label>Attendance — no apology</label><input type="number" id="stAttNoApol" value="${s.attNoApol}"></div>
       <div><label>Attendance — proxy fee</label><input type="number" id="stAttProxy" value="${s.attProxy}"></div>
+      <div><label>Year-end fine: attended only 1 meeting</label><input type="number" id="stAttOne" value="${sv('attOne')}"></div>
+      <div><label>Year-end fine: attended no meetings</label><input type="number" id="stAttNone" value="${sv('attNone')}"></div>
+      <div><label>Funeral policy per year <span class="hint">the full yearly amount; new members pay all of it when they join</span></label><input type="number" id="stFuneralPremium" value="${sv('funeralFee')}"></div>
+      <div><label>Funeral amount deducted at year-end <span class="hint">taken from each regular member's payout; the rest is due before ${funeralBeforeLabel()}</span></label><input type="number" id="stFuneralDeduct" value="${funeralDeductAmt()}"></div>
+      <div><label>Funeral policy late penalty <span class="hint">per month, from the month chosen below</span></label><input type="number" id="stFuneralPenalty" value="${sv('funeralPenalty')}"></div>
+      <div><label>Funeral balance due by end of <span class="hint">second part of the policy</span></label><select id="stFuneralDueMonth">${MONTHS.map(m=>`<option value="${m}" ${funeralDueMonth()===m?'selected':''}>${monthFull(m)}</option>`).join('')}</select></div>
+      <div><label>Funeral late penalty starts in</label><select id="stFuneralPenFrom">${MONTHS.map(m=>`<option value="${m}" ${funeralPenaltyFrom()===m?'selected':''}>${monthFull(m)}</option>`).join('')}</select></div>
+      <div><label>New members accepted until end of <span class="hint">after this month the app warns before adding one</span></label><select id="stNewMemberDeadline">${MONTHS.map(m=>`<option value="${m}" ${newMemberDeadlineMonth()===m?'selected':''}>${monthFull(m)}</option>`).join('')}<option value="none" ${newMemberDeadlineMonth()===''?'selected':''}>No cut-off</option></select></div>
+      <div><label>Funeral rule starts in year <span class="hint">new-member payment and late penalty apply from this year</span></label><input type="number" id="stFuneralFrom" value="${Number(s.funeralFromYear) || (Number(s.yearLabel)+1)}"></div>
       <div><label>Bank interest to allocate</label><input type="number" id="stBankInterest" value="${s.bankInterest}"></div>
       <div><label>Function fund cost</label><input type="number" id="stFunctionFundCost" value="${s.functionFundCost}"></div>
-      <div><label>Non-loan/interest year-end charge <span class="hint">flat fee for members who paid no real interest all year</span></label><input type="number" id="stNoIntPool" value="${s.noIntPool||0}"></div>
+      <div><label>No-loan/no-interest pool charge <span class="hint">flat fee for members who took no loan AND paid no real interest all year — goes straight into the 5% pool</span></label><input type="number" id="stNoIntPool" value="${s.noIntPool||0}"></div>
       <div><label>Loan limit (% of yearly contributions)</label><input type="number" id="stLoanCapPct" min="1" max="100" value="${loanCapPct()}"></div>
       <div><label>Loan limit is based on</label>
         <select id="stLoanCapBasis"><option value="annual" ${loanCapBasis()==='annual'?'selected':''}>Monthly contribution × 12</option><option value="paid" ${loanCapBasis()==='paid'?'selected':''}>Contributions paid so far this year</option></select></div>
@@ -4410,9 +5171,14 @@ function wireSettings(){
       attApology: Number(g('stAttApology').value), attNoApol: Number(g('stAttNoApol').value), attProxy: Number(g('stAttProxy').value),
       bankInterest: Number(g('stBankInterest').value), functionFundCost: Number(g('stFunctionFundCost').value),
       noIntPool: Number(g('stNoIntPool').value),
+      attOne: Number(g('stAttOne').value), attNone: Number(g('stAttNone').value),
+      funeralFee: Number(g('stFuneralPremium').value), funeralDeduct: Number(g('stFuneralDeduct').value), funeralPenalty: Number(g('stFuneralPenalty').value),
+      funeralFromYear: Number(g('stFuneralFrom').value) || undefined,
+      funeralDueMonth: g('stFuneralDueMonth').value, funeralPenaltyFrom: g('stFuneralPenFrom').value, newMemberDeadline: g('stNewMemberDeadline').value,
       loanCapPct: Number(g('stLoanCapPct').value) || 50, loanCapBasis: g('stLoanCapBasis').value,
       monthsElapsed: Number(g('stMonthsElapsed').value), applyPenaltyShare: g('stApplyPenaltyShare').value,
       bankSignatories: g('stBankSignatories').value.split(',').map(s=>s.trim()).filter(Boolean),
+      auditors: g('stAuditors').value.split(',').map(s=>s.trim()).filter(Boolean),
     });
     Store.persist();
     await Store.syncTable('mk_settings', [{id:settingsId()}], () => ({id:settingsId(), data: JSON.stringify(state.settings)}));
@@ -4462,13 +5228,42 @@ function wireSettings(){
     reader.onload = async () => {
       try{
         const data = JSON.parse(reader.result);
-        state.members = data.members||[]; state.datalog = data.datalog||[]; state.settings = data.settings||{};
-        state.attMeetings = data.attMeetings||[]; state.resignations = data.resignations||[]; state.archives = data.archives||[];
-        Store.persist();
-        if(Store.isCloud()) await Store.pushAllToCloud();
-        toast('Backup imported.');
-        render();
-      }catch(err){ toast('Could not read that file.', true); }
+        if(data.type === 'mk-year-archive'){
+          // --- Year archive import ---
+          const archiveYear = Number(data.year);
+          if(archiveYear === Number(state.settings.yearLabel)){
+            toast('Cannot import: this archive is for the current year (' + archiveYear + '). It would overwrite live data.', true);
+            return;
+          }
+          // Replace any existing datalog rows for that year, keeping everything else intact
+          state.datalog = state.datalog.filter(d => Number(d.year) !== archiveYear);
+          const importedRows = (data.datalog||[]).map(r => Object.assign({}, r, {year: archiveYear}));
+          state.datalog.push(...importedRows);
+          // Upsert the archive record
+          state.archives = state.archives.filter(a => Number(a.year) !== archiveYear);
+          state.archives.push({id: data.id || uid('a'), year: archiveYear, closedAt: data.closedAt||data.exportedAt||todayISO(), datalog: data.datalog||[]});
+          Store.persist();
+          if(Store.isCloud()) await Store.syncTable('mk_datalog', importedRows, dlToDb);
+          toast('Archive for ' + archiveYear + ' imported (' + importedRows.length + ' rows). It appears as read-only previous year data.');
+          render();
+        } else {
+          // --- Full backup import ---
+          const backupYear = data.settings && Number(data.settings.yearLabel);
+          const currentYear = Number(state.settings.yearLabel);
+          if(backupYear && backupYear !== currentYear){
+            const ok = await confirmModal('Import full backup',
+              'This will replace ALL current data with the backup (year ' + backupYear + '). Current year ' + currentYear + ' data will be lost. Continue?',
+              'Import', true);
+            if(!ok) return;
+          }
+          state.members = data.members||[]; state.datalog = data.datalog||[]; state.settings = data.settings||{};
+          state.attMeetings = data.attMeetings||[]; state.resignations = data.resignations||[]; state.archives = data.archives||[];
+          Store.persist();
+          if(Store.isCloud()) await Store.pushAllToCloud();
+          toast('Backup imported.');
+          render();
+        }
+      }catch(err){ toast('Could not read that file: ' + err.message, true); }
     };
     reader.readAsText(file);
   };
@@ -4831,6 +5626,49 @@ function authShellWrap(inner){
   </div>`;
 }
 
+async function renderMfaBox(box){
+  const c = Auth.client; if(!c || !box) return;
+  box.innerHTML = '<p class="hint">Checking…</p>';
+  let all = [];
+  try{ const { data, error } = await c.auth.mfa.listFactors(); if(error) throw error; all = (data && data.all) || []; }
+  catch(e){ box.innerHTML = `<p class="hint">Two-step login is not available right now. ${escapeHtml(e.message||'')}</p>`; return; }
+  const on = all.find(f => f.factor_type === 'totp' && f.status === 'verified');
+  if(on){
+    box.innerHTML = `<p class="sub" style="margin:4px 0 8px"><span class="pill green">On</span> You will be asked for a code from your authenticator app each time you sign in.</p>
+      <button class="btn danger sm" id="mfaOffBtn">Turn off two-step login</button><span class="hint" id="mfaMsg" style="margin-left:10px"></span>`;
+    box.querySelector('#mfaOffBtn').onclick = async () => {
+      if(!await confirmModal('Turn off two-step login', 'Your account will be protected by your password only. Continue?', 'Turn off', true)) return;
+      const { error } = await c.auth.mfa.unenroll({ factorId: on.id });
+      if(error){ box.querySelector('#mfaMsg').textContent = error.message; return; }
+      toast('Two-step login is off.'); renderMfaBox(box);
+    };
+    return;
+  }
+  box.innerHTML = `<p class="sub" style="margin:4px 0 8px">Add a second step with an authenticator app (Google Authenticator, Microsoft Authenticator, Authy). Recommended for administrators.</p>
+    <button class="btn secondary sm" id="mfaOnBtn">Set up two-step login</button><span class="hint" id="mfaMsg" style="margin-left:10px"></span>`;
+  box.querySelector('#mfaOnBtn').onclick = async () => {
+    const msg = box.querySelector('#mfaMsg');
+    try{
+      for(const f of all){ if(f.status !== 'verified'){ await c.auth.mfa.unenroll({ factorId: f.id }); } }   // clear abandoned set-ups
+      const { data, error } = await c.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator' });
+      if(error) throw error;
+      box.innerHTML = `<p class="sub" style="margin:4px 0 8px">1. Scan this picture with your authenticator app (or type the key). 2. Type the 6-digit code it shows.</p>
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><img id="mfaQr" alt="QR code" width="150" height="150" style="background:#fff;border-radius:8px;padding:6px">
+        <div><div class="hint">Key</div><code id="mfaSecret" style="word-break:break-all;font-size:12.5px"></code></div></div>
+        <div class="grid g2" style="margin-top:10px;align-items:end"><div><label>6-digit code</label><input type="text" id="mfaSetupCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+        <div><button class="btn sm" id="mfaVerifyBtn">Turn on</button></div></div><p class="hint" id="mfaMsg2" style="color:var(--red)"></p>`;
+      box.querySelector('#mfaQr').setAttribute('src', data.totp.qr_code);
+      box.querySelector('#mfaSecret').textContent = data.totp.secret;
+      box.querySelector('#mfaVerifyBtn').onclick = async () => {
+        const code = box.querySelector('#mfaSetupCode').value.replace(/\s/g,'');
+        const { error: ve } = await c.auth.mfa.challengeAndVerify({ factorId: data.id, code });
+        if(ve){ box.querySelector('#mfaMsg2').textContent = ve.message || 'That code was not accepted.'; return; }
+        toast('Two-step login is on.'); renderMfaBox(box);
+      };
+    }catch(e){ msg.textContent = e.message || 'Could not start set-up.'; }
+  };
+}
+
 let authMode = 'signin', authInfo = '';
 function loginScreenHtml(){
   const up = authMode === 'signup';
@@ -4920,49 +5758,6 @@ function wirePendingScreen(){
    CHANGE MY PASSWORD — available to every signed-in role, self-service only.
    Uses the user's own session (auth.updateUser), never touches other accounts.
    --------------------------------------------------------------------- */
-async function renderMfaBox(box){
-  const c = Auth.client; if(!c || !box) return;
-  box.innerHTML = '<p class="hint">Checking…</p>';
-  let all = [];
-  try{ const { data, error } = await c.auth.mfa.listFactors(); if(error) throw error; all = (data && data.all) || []; }
-  catch(e){ box.innerHTML = `<p class="hint">Two-step login is not available right now. ${escapeHtml(e.message||'')}</p>`; return; }
-  const on = all.find(f => f.factor_type === 'totp' && f.status === 'verified');
-  if(on){
-    box.innerHTML = `<p class="sub" style="margin:4px 0 8px"><span class="pill green">On</span> You will be asked for a code from your authenticator app each time you sign in.</p>
-      <button class="btn danger sm" id="mfaOffBtn">Turn off two-step login</button><span class="hint" id="mfaMsg" style="margin-left:10px"></span>`;
-    box.querySelector('#mfaOffBtn').onclick = async () => {
-      if(!await confirmModal('Turn off two-step login', 'Your account will be protected by your password only. Continue?', 'Turn off', true)) return;
-      const { error } = await c.auth.mfa.unenroll({ factorId: on.id });
-      if(error){ box.querySelector('#mfaMsg').textContent = error.message; return; }
-      toast('Two-step login is off.'); renderMfaBox(box);
-    };
-    return;
-  }
-  box.innerHTML = `<p class="sub" style="margin:4px 0 8px">Add a second step with an authenticator app (Google Authenticator, Microsoft Authenticator, Authy). Recommended for administrators.</p>
-    <button class="btn secondary sm" id="mfaOnBtn">Set up two-step login</button><span class="hint" id="mfaMsg" style="margin-left:10px"></span>`;
-  box.querySelector('#mfaOnBtn').onclick = async () => {
-    const msg = box.querySelector('#mfaMsg');
-    try{
-      for(const f of all){ if(f.status !== 'verified'){ await c.auth.mfa.unenroll({ factorId: f.id }); } }   // clear abandoned set-ups
-      const { data, error } = await c.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator' });
-      if(error) throw error;
-      box.innerHTML = `<p class="sub" style="margin:4px 0 8px">1. Scan this picture with your authenticator app (or type the key). 2. Type the 6-digit code it shows.</p>
-        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><img id="mfaQr" alt="QR code" width="150" height="150" style="background:#fff;border-radius:8px;padding:6px">
-        <div><div class="hint">Key</div><code id="mfaSecret" style="word-break:break-all;font-size:12.5px"></code></div></div>
-        <div class="grid g2" style="margin-top:10px;align-items:end"><div><label>6-digit code</label><input type="text" id="mfaSetupCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
-        <div><button class="btn sm" id="mfaVerifyBtn">Turn on</button></div></div><p class="hint" id="mfaMsg2" style="color:var(--red)"></p>`;
-      box.querySelector('#mfaQr').setAttribute('src', data.totp.qr_code);
-      box.querySelector('#mfaSecret').textContent = data.totp.secret;
-      box.querySelector('#mfaVerifyBtn').onclick = async () => {
-        const code = box.querySelector('#mfaSetupCode').value.replace(/\s/g,'');
-        const { error: ve } = await c.auth.mfa.challengeAndVerify({ factorId: data.id, code });
-        if(ve){ box.querySelector('#mfaMsg2').textContent = ve.message || 'That code was not accepted.'; return; }
-        toast('Two-step login is on.'); renderMfaBox(box);
-      };
-    }catch(e){ msg.textContent = e.message || 'Could not start set-up.'; }
-  };
-}
-
 function openChangePasswordModal(){
   const back = document.createElement('div');
   back.className = 'modal-backdrop';
@@ -5103,7 +5898,8 @@ function viewUsers(){
           </select></td>
           <td>${DELEGABLE.map(d => `<label style="display:flex;gap:6px;align-items:center;font-weight:400;font-size:12.5px;margin:2px 0" title="${escapeHtml(d.hint)}"><input type="checkbox" data-perm="${u.id}" value="${d.key}" ${(u.perms||[]).includes(d.key)?'checked':''} ${(u.role==='capture' && !rules().roles.some(c=>c.name===u.role_title&&c.base==='capture')) || (u.role==='viewer' && d.key==='activity' && !rules().roles.some(c=>c.name===u.role_title&&c.base==='viewer'))?'':'disabled'}> ${escapeHtml(d.label)}</label>`).join('')}</td>
           <td><button class="btn secondary sm" data-saveuser="${u.id}">Save</button>
-              <button class="btn secondary sm" data-resetpw="${u.id}" data-email="${escapeHtml(u.email||'')}">Reset password</button></td>
+              <button class="btn secondary sm" data-resetpw="${u.id}" data-email="${escapeHtml(u.email||'')}">Reset password</button>
+              <button class="btn secondary sm" data-resetmfa="${u.id}" data-email="${escapeHtml(u.email||'')}">Reset two-step</button></td>
         </tr>`).join('')}
       </tbody>
     </table></div>`}
@@ -5160,6 +5956,9 @@ function wireUsers(){
     };
   });
 
+  document.querySelectorAll('[data-resetmfa]').forEach(btn => {
+    btn.onclick = () => openResetMfaModal(btn.dataset.resetmfa, btn.dataset.email);
+  });
   document.querySelectorAll('[data-resetpw]').forEach(btn => {
     btn.onclick = () => openResetPasswordModal(btn.dataset.resetpw, btn.dataset.email);
   });
@@ -5174,7 +5973,7 @@ let penFilterMember = '';
 let penFilterMonth = '';
 
 const SOURCE_LABELS = {
-  sweep:'Penalty check', manual:'Payment entry', csv:'CSV import', attendance:'Meeting attendance',
+  sweep:'Penalty check', manual:'Payment entry', csv:'CSV import', attendance:'Meeting attendance', attyear:'Year-end attendance fine', funeralcarry:'Funeral policy (from payout)',
   manualpenalty:'Added by admin', newyear:'Carried forward', downgrade:'Downgrade', resignation:'Resignation',
   b2s:'B2S payout', yearend:'Year-end', poolcharge:'Year-end charge', banktrip:'Bank visit'
 };
@@ -5812,7 +6611,16 @@ function viewMemberAudit(){
         ${canManage() ? `<button class="btn secondary sm" id="saveStdBtn">Save as standard checklist</button>` : ''}
       </div>
       <div class="grid g2" style="margin-top:16px">
-        <div><label>Signed off by</label><input type="text" id="auditSignoff" value="${escapeHtml(draft.signedOffBy)}" placeholder="Your name"></div>
+        <div><label>Signed off by</label>
+          ${(state.settings.auditors||[]).length > 0 ? `
+          <select id="auditSignoff">
+            <option value="">Select auditor…</option>
+            ${(state.settings.auditors||[]).map(a => `<option value="${escapeHtml(a)}" ${draft.signedOffBy===a?'selected':''}>${escapeHtml(a)}</option>`).join('')}
+            <option value="__other__" ${draft.signedOffBy && !(state.settings.auditors||[]).includes(draft.signedOffBy)?'selected':''}>Other…</option>
+          </select>
+          <input type="text" id="auditSignoffOther" placeholder="Enter name" style="margin-top:6px;display:${draft.signedOffBy && !(state.settings.auditors||[]).includes(draft.signedOffBy)?'block':'none'}" value="${escapeHtml(draft.signedOffBy && !(state.settings.auditors||[]).includes(draft.signedOffBy)?draft.signedOffBy:'')}">
+          ` : `<input type="text" id="auditSignoff" value="${escapeHtml(draft.signedOffBy)}" placeholder="Your name">`}
+        </div>
       </div>
       <div class="btnrow no-print" style="margin-top:16px">
         <button class="btn" id="saveAuditBtn">${icon('calcheck',15)} Save audit</button>
@@ -5930,13 +6738,25 @@ function wireMemberAudit(){
     };
   });
 
+  const signoffSel = document.getElementById('auditSignoff');
+  const signoffOther = document.getElementById('auditSignoffOther');
+  if(signoffSel && signoffSel.tagName === 'SELECT' && signoffOther){
+    signoffSel.onchange = () => {
+      signoffOther.style.display = signoffSel.value === '__other__' ? 'block' : 'none';
+    };
+  }
+
   const exportBtn = document.getElementById('exportAuditBtn');
   if(exportBtn) exportBtn.onclick = () => exportPdf('portrait');
 
   const saveBtn = document.getElementById('saveAuditBtn');
   if(saveBtn) saveBtn.onclick = async () => {
     const draft = ensureAuditDraft();
-    const signedOffBy = document.getElementById('auditSignoff').value.trim();
+    const signoffEl = document.getElementById('auditSignoff');
+    let signedOffBy = signoffEl ? signoffEl.value.trim() : '';
+    if(signedOffBy === '__other__'){
+      signedOffBy = (document.getElementById('auditSignoffOther') || {}).value?.trim() || '';
+    }
     draft.signedOffBy = signedOffBy;
     const allAnswered = draft.answers.length > 0 && draft.answers.every(a => a.answer);
     const record = {
@@ -6152,6 +6972,7 @@ function wireAuditSummary(){
 let auditSubTab = 'member';
 
 function viewAudit(){
+  if(Auth.isExecAuditor() && auditSubTab === 'bank') auditSubTab = 'member';
   return `
   <div class="navcard" style="margin:0 0 18px">
     <div class="navtabs" style="padding:12px">
@@ -6304,6 +7125,82 @@ function openTripEditModal(t){
   };
 }
 
+let auditPenBatch = []; // [{member, month, amount, reason}]
+function viewAuditPenalties(){
+  const batchRows = auditPenBatch.map((item,i) => `<tr>
+    <td>${escapeHtml(item.member)}</td><td>${escapeHtml(item.month)}</td>
+    <td class="num" style="color:var(--red)">${fmtR(item.amount)}</td>
+    <td>${escapeHtml(item.reason)}</td>
+    <td class="no-print"><button class="btn secondary sm" data-apb-remove="${i}">${icon('trash',12)}</button></td>
+  </tr>`).join('');
+  return `
+  ${viewPenalties({readonly:true})}
+  <div class="card no-print">
+    <h2><span class="dot"></span>Add penalties — batch entry</h2>
+    <p class="sub">Fill in each penalty, add it to the batch, then submit all at once.</p>
+    <div class="grid g2" style="margin-top:10px">
+      <div><label>Member</label><select id="apbMember"><option value="">Select member…</option>${memberOptions()}</select></div>
+      <div><label>Month</label><select id="apbMonth">${monthOptions(MONTHS[Math.max((Number(state.settings.monthsElapsed)||1)-1,0)])}</select></div>
+    </div>
+    <div class="grid g2" style="margin-top:10px">
+      <div><label>Amount (R)</label><input type="number" id="apbAmount" min="0" step="0.01" value="0"></div>
+      <div><label>Reason <span class="req">*</span></label><input type="text" id="apbReason" placeholder="e.g. Interest not paid in May"></div>
+    </div>
+    <div class="btnrow" style="margin-top:10px">
+      <button class="btn secondary" id="apbAddBtn">${icon('plus',14)} Add to batch</button>
+    </div>
+    ${auditPenBatch.length>0 ? `
+    <div class="tablewrap" style="margin-top:14px"><table>
+      <thead><tr><th>Member</th><th>Month</th><th class="num">Amount</th><th>Reason</th><th class="no-print"></th></tr></thead>
+      <tbody>${batchRows}</tbody>
+      <tfoot><tr><td colspan="2" style="font-weight:700">Total</td><td class="num" style="font-weight:700;color:var(--red)">${fmtR(auditPenBatch.reduce((s,i)=>s+i.amount,0))}</td><td colspan="2"></td></tr></tfoot>
+    </table></div>
+    <div class="btnrow" style="margin-top:12px">
+      <button class="btn" id="apbSubmitBtn">${icon('calcheck',15)} Submit ${auditPenBatch.length} penalt${auditPenBatch.length===1?'y':'ies'}</button>
+    </div>` : ''}
+  </div>`;
+}
+function wireAuditPenalties(){
+  wirePenalties();
+  const apbAddBtn = document.getElementById('apbAddBtn');
+  if(apbAddBtn) apbAddBtn.onclick = () => {
+    const member = (document.getElementById('apbMember')||{}).value||'';
+    const month = (document.getElementById('apbMonth')||{}).value||'';
+    const amount = Number((document.getElementById('apbAmount')||{}).value)||0;
+    const reason = ((document.getElementById('apbReason')||{}).value||'').trim();
+    if(!member){ toast('Select a member.', true); return; }
+    if(amount <= 0){ toast('Enter an amount greater than 0.', true); return; }
+    if(!reason){ toast('Give a reason.', true); return; }
+    auditPenBatch.push({member, month, amount, reason});
+    const apbAmount = document.getElementById('apbAmount'); if(apbAmount) apbAmount.value='0';
+    const apbReason = document.getElementById('apbReason'); if(apbReason) apbReason.value='';
+    render();
+  };
+  document.querySelectorAll('[data-apb-remove]').forEach(b => b.onclick = () => {
+    auditPenBatch.splice(Number(b.dataset.apbRemove), 1); render();
+  });
+  const apbSubmitBtn = document.getElementById('apbSubmitBtn');
+  if(apbSubmitBtn) apbSubmitBtn.onclick = async () => {
+    if(auditPenBatch.length===0){ toast('Nothing in the batch yet.', true); return; }
+    const total = auditPenBatch.reduce((s,i)=>s+i.amount,0);
+    const ok = await confirmModal('Submit penalties',
+      `Add ${auditPenBatch.length} penalt${auditPenBatch.length===1?'y':'ies'} totalling ${fmtR(total)}. This cannot be undone (use Fix to correct individual entries if needed). Continue?`,
+      'Submit', false);
+    if(!ok) return;
+    const rows = auditPenBatch.map(item => ({
+      id:uid('d'), date:todayISO()+'T00:00:00', name:item.member, month:item.month, year:state.settings.yearLabel,
+      contr:0, loanRep:0, intPay:0, pena:0, b2s:0, funeral:0, taken:0, powng:item.amount,
+      source:'manualpenalty', note:item.reason
+    }));
+    state.datalog.push(...rows);
+    Store.persist();
+    await Store.syncTable('mk_datalog', rows, dlToDb);
+    auditPenBatch = [];
+    toast(`${rows.length} penalt${rows.length===1?'y':'ies'} saved.`);
+    render();
+  };
+}
+
 function viewBankAudit(){
   if(bankTripsCache === null){
     return `<div class="card"><p class="sub">Loading bank audit data…</p></div>`;
@@ -6319,6 +7216,9 @@ function viewBankAudit(){
   const totalPetrol = trips.reduce((s,t)=>s+(Number(t.petrol)||0),0);
   const totalMisc = trips.reduce((s,t)=>s+(Number(t.misc_amount)||0),0);
   const totalOutflows = totalLoans + totalNotice + totalMisc + totalPetrol;
+  const totalVenue = state.attMeetings.reduce((s,m)=>s+(Number(m.venueCost)||0),0);
+  const totalChairs = state.attMeetings.reduce((s,m)=>s+(Number(m.chairHire)||0),0);
+  const totalMeetingCosts = totalVenue + totalChairs;
 
   const sigStats = {};
   trips.forEach(t => {
@@ -6351,15 +7251,24 @@ function viewBankAudit(){
 
   ${!(canManage() || Auth.isAuditor()) ? `<div class="card no-print"><h2><span class="dot"></span>Loans disbursed</h2><p class="sub">Loans are logged by the admin or the auditor, because each one also becomes a real Loan entry in the main ledger. You can open any bank visit below to see its loans and check they appear in the ledger.</p></div>` : `
   <div class="card no-print">
-    <h2><span class="dot"></span>Log a loan disbursed</h2>
-    <p class="sub">Trip Date must match a logged bank visit above. This also records a real "Loan" against the member in the main ledger.</p>
-    <div class="grid g3">
+    <h2><span class="dot"></span>Log loans disbursed</h2>
+    <p class="sub">Add all loans from a bank visit to the batch, then submit them together so none are missed. Each loan also becomes a real entry in the member's ledger.</p>
+    <div class="grid g4" id="blAddRow">
       <div><label>Trip Date</label><select id="blTripDate">${trips.map(t=>`<option value="${t.trip_date}">${fmtDate(t.trip_date)}</option>`).join('') || '<option value="">No trips logged yet</option>'}</select></div>
       <div><label>Member</label><select id="blMember"><option value="">Select member…</option>${memberOptions()}</select></div>
       <div><label>Loan Amount (R)</label><input type="number" id="blAmount" value="0"></div>
-      <div style="grid-column:span 3"><label>Notes</label><input type="text" id="blNotes"></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn secondary" id="addLoanBtn" style="width:100%">${icon('plus',14)} Add to batch</button></div>
     </div>
-    <div class="btnrow" style="margin-top:14px"><button class="btn" id="addLoanBtn">${icon('plus',15)} Log loan</button></div>
+    <div style="grid-column:span 4;margin-top:4px"><label>Notes</label><input type="text" id="blNotes" placeholder="Optional — applies to this loan only"></div>
+    <div id="blBatchTable" style="margin-top:14px;display:none">
+      <div class="tablewrap"><table id="blTable">
+        <thead><tr><th>Trip Date</th><th>Member</th><th class="num">Amount (R)</th><th>Notes</th><th class="no-print"></th></tr></thead>
+        <tbody id="blTbody"></tbody>
+      </table></div>
+      <div class="btnrow" style="margin-top:12px">
+        <button class="btn" id="blSubmitBtn">${icon('calcheck',15)} Submit loans</button>
+      </div>
+    </div>
   </div>`}
 
   <div style="display:flex;justify-content:flex-end;margin-bottom:8px" class="no-print">
@@ -6421,13 +7330,34 @@ function viewBankAudit(){
   </div>
 
   <div class="card">
+    <h2><span class="dot"></span>Meeting Operating Costs</h2>
+    <p class="sub">Venue and chair hire costs recorded per meeting — for bank audit reconciliation.</p>
+    ${state.attMeetings.length===0 ? `<div class="empty">No meetings recorded yet.</div>` : `
+    <div class="tablewrap"><table>
+      <thead><tr><th>Meeting #</th><th>Date</th><th>Notes / Venue</th><th class="num">Venue cost</th><th class="num">Chair hire</th><th class="num">Total</th></tr></thead>
+      <tbody>${state.attMeetings.slice().reverse().map(mtg => {
+        const vc = Number(mtg.venueCost)||0, ch = Number(mtg.chairHire)||0;
+        if(!vc && !ch) return '';
+        return `<tr>
+          <td>${escapeHtml(String(mtg.number))}</td><td>${fmtDate(mtg.date)}</td><td>${escapeHtml(mtg.notes||'—')}</td>
+          <td class="num">${vc ? fmtR(vc) : '—'}</td><td class="num">${ch ? fmtR(ch) : '—'}</td>
+          <td class="num" style="font-weight:600">${fmtR(vc+ch)}</td>
+        </tr>`;
+      }).filter(Boolean).join('') || `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:14px">No operating costs recorded</td></tr>`}
+      ${totalMeetingCosts>0 ? `<tr class="tot-row"><td colspan="3">Total</td><td class="num">${fmtR(totalVenue)}</td><td class="num">${fmtR(totalChairs)}</td><td class="num">${fmtR(totalMeetingCosts)}</td></tr>` : ''}
+      </tbody>
+    </table></div>`}
+  </div>
+
+  <div class="card">
     <h2><span class="dot"></span>Outflow Summary</h2>
     <div class="tablewrap"><table><tbody>
       <tr><td>Loans disbursed</td><td class="num">${fmtR(totalLoans)}</td></tr>
       <tr><td>Notice account transfers</td><td class="num">${fmtR(totalNotice)}</td></tr>
       <tr><td>Miscellaneous</td><td class="num">${fmtR(totalMisc)}</td></tr>
       <tr><td>Petrol</td><td class="num">${fmtR(totalPetrol)}</td></tr>
-      <tr class="tot-row"><td>Total outflows</td><td class="num">${fmtR(totalOutflows)}</td></tr>
+      ${totalMeetingCosts>0 ? `<tr><td>Meeting costs (venue + chairs)</td><td class="num">${fmtR(totalMeetingCosts)}</td></tr>` : ''}
+      <tr class="tot-row"><td>Total outflows</td><td class="num">${fmtR(totalOutflows + totalMeetingCosts)}</td></tr>
     </tbody></table></div>
   </div>`;
 }
@@ -6484,30 +7414,67 @@ function wireBankAudit(){
     }catch(e){ toast('Could not save: ' + e.message, true); }
   };
 
+  // Bank audit loans batch
+  let blBatch = []; // [{tripDate, member, amount, notes}]
+  function blRenderBatch(){
+    const tbody = document.getElementById('blTbody');
+    const tbl = document.getElementById('blBatchTable');
+    if(!tbody) return;
+    if(blBatch.length===0){ tbl.style.display='none'; return; }
+    tbl.style.display='';
+    tbody.innerHTML = blBatch.map((item,i) => `<tr>
+      <td>${fmtDate(item.tripDate)}</td>
+      <td>${escapeHtml(item.member)}</td>
+      <td class="num">${fmtR(item.amount)}</td>
+      <td>${escapeHtml(item.notes||'—')}</td>
+      <td class="no-print"><button class="btn secondary sm" data-bl-remove="${i}">${icon('trash',12)}</button></td>
+    </tr>`).join('');
+    tbody.querySelectorAll('[data-bl-remove]').forEach(b => b.onclick = () => {
+      blBatch.splice(Number(b.dataset.blRemove), 1); blRenderBatch();
+    });
+  }
+  blRenderBatch();
+
   const addLoanBtn = document.getElementById('addLoanBtn');
-  if(addLoanBtn) addLoanBtn.onclick = async () => {
+  if(addLoanBtn) addLoanBtn.onclick = () => {
     const tripDate = document.getElementById('blTripDate').value;
     const memberFull = document.getElementById('blMember').value;
     const amount = Number(document.getElementById('blAmount').value)||0;
+    const notes = document.getElementById('blNotes') ? document.getElementById('blNotes').value.trim() : '';
     if(!tripDate){ toast('Log a bank visit first.', true); return; }
     if(!memberFull){ toast('Select a member.', true); return; }
     if(amount <= 0){ toast('Enter a loan amount greater than 0.', true); return; }
-    const notes = document.getElementById('blNotes').value.trim();
-    if(!await guardLoan(memberFull, amount, 0)) return;
-    const ok = await confirmModal('Log loan disbursed',
-      `Record a loan of ${fmtR(amount)} for <b>${escapeHtml(memberFull)}</b> on ${fmtDate(tripDate)}? This also adds a real Loan entry to their DataLog history.`,
-      'Log loan', false);
+    blBatch.push({tripDate, member: memberFull, amount, notes});
+    document.getElementById('blMember').value = '';
+    document.getElementById('blAmount').value = '0';
+    if(document.getElementById('blNotes')) document.getElementById('blNotes').value = '';
+    blRenderBatch();
+  };
+
+  const blSubmitBtn = document.getElementById('blSubmitBtn');
+  if(blSubmitBtn) blSubmitBtn.onclick = async () => {
+    if(blBatch.length===0){ toast('Nothing in the batch yet.', true); return; }
+    const totalAmt = blBatch.reduce((s,i)=>s+i.amount,0);
+    const ok = await confirmModal('Submit loans disbursed',
+      `Log ${blBatch.length} loan${blBatch.length===1?'':'s'} totalling ${fmtR(totalAmt)}? Each will also be recorded as a Loan in the member's ledger. This cannot be undone.`,
+      'Submit', false);
     if(!ok) return;
-    const loan = {id: uid('bl'), trip_date: tripDate, member_name: memberFull, amount, notes};
-    const month = currentFiscalMonthGuessFromDate(tripDate);
-    const dlRow = {id: uid('d'), date: tripDate+'T00:00:00', name: memberFull, month, year: state.settings.yearLabel,
-      contr:0, loanRep:0, intPay:0, pena:0, b2s:0, funeral:0, taken: amount, powng:0, source:'banktrip', note: notes || ('Bank visit ' + tripDate)};
+    const loans = [], dlRows = [];
+    for(const item of blBatch){
+      if(!await guardLoan(item.member, item.amount, 0)) return; // block if member already has a loan
+      const month = currentFiscalMonthGuessFromDate(item.tripDate);
+      loans.push({id: uid('bl'), trip_date: item.tripDate, member_name: item.member, amount: item.amount, notes: item.notes});
+      dlRows.push({id: uid('d'), date: item.tripDate+'T00:00:00', name: item.member, month, year: state.settings.yearLabel,
+        contr:0, loanRep:0, intPay:0, pena:0, b2s:0, funeral:0, taken: item.amount, powng:0,
+        source:'banktrip', note: item.notes || ('Bank visit ' + item.tripDate)});
+    }
     try{
-      await Store.cloudFetch('mk_bank_loans', {method:'POST', body: JSON.stringify([loan])});
-      state.datalog.push(dlRow);
+      await Store.cloudFetch('mk_bank_loans', {method:'POST', body: JSON.stringify(loans)});
+      state.datalog.push(...dlRows);
       Store.persist();
-      await Store.syncTable('mk_datalog', [dlRow], dlToDb);
-      toast('Loan logged.');
+      await Store.syncTable('mk_datalog', dlRows, dlToDb);
+      toast(`${loans.length} loan${loans.length===1?'':'s'} logged.`);
+      blBatch = [];
       await loadBankAuditData();
       render();
     }catch(e){ toast('Could not save: ' + e.message, true); }
