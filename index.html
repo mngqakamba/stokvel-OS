@@ -838,6 +838,7 @@ function applyRuleDom(){
         if(t !== o){ node.nodeValue = t; labelDone.set(node, t); }
       });
     }
+    applyCustomDom(root);
   }catch(e){ console.error('rule display pass failed', e); }
 }
 const labelDone = new WeakMap();
@@ -851,6 +852,523 @@ function startRuleObserver(){
     setTimeout(() => { ruleObs.disconnect(); applyRuleDom(); ruleObs.observe(root, {childList:true, subtree:true}); busy = false; }, 0);
   });
   ruleObs.observe(root, {childList:true, subtree:true});
+}
+
+/* ---------------------------------------------------------------------
+   CUSTOMIZE — everything a club can change about its own portal.
+   Kept in the club's own settings (state.settings.custom), so each club sees
+   only its own choices:
+     terms[]   words the club renames everywhere ("Members" -> "Shareholders")
+     nav[]     menu items: new name, order, hidden, main bar or menu
+     home{}    welcome title, message, banner picture, sections to hide
+     fees[]    the club's own fees/penalties, charged from Data Entry
+     fields[]  extra details kept for every member (ward, plot, ID...)
+     print{}   header, footer and signature lines on printed pages
+     login{}   the club's sign-in page (link name, title, welcome); the public
+               copy lives in the database so it can show before anyone signs in
+   --------------------------------------------------------------------- */
+const CUSTOM_DEFAULT_TERMS = ['Member','Members','Loan','Loans','Penalty','Penalties','Contribution','Contributions','Interest','Allocation','Payout','Executive','Auditor','Meeting','Attendance','Club'];
+const NAV_LOCKED = ['customize','settings','users'];            // the admin must always be able to reach these
+const CUSTOMIZE_ROUTE = {id:'customize', label:'Customize', icon:'edit', roles:['admin'], menu:'Admin tools'};
+const HOME_SECTIONS = [
+  {key:'overview', label:'Club overview (the top figures)'},
+  {key:'Money in / out this year', label:'Money in / out this year'},
+  {key:'Loans & payouts', label:'Loans & payouts'},
+  {key:'Where the money comes from', label:'Where the money comes from'},
+  {key:'Collections by month', label:'Collections by month'},
+  {key:'How this app works', label:'How this app works'},
+];
+const FIELD_TYPES = {text:'Text', number:'Number', date:'Date', yesno:'Yes / No', choice:'Choose from a list'};
+
+function customOf(){
+  const c = (state.settings && state.settings.custom) || {};
+  const arr = v => Array.isArray(v) ? v : [];
+  return { terms:arr(c.terms), nav:arr(c.nav), home:Object.assign({title:'',message:'',banner:'',hide:[]}, c.home||{}),
+           fees:arr(c.fees), fields:arr(c.fields), print:Object.assign({header:'',subheader:'',footer:'',signatures:[],showLogo:true}, c.print||{}),
+           login:Object.assign({slug:'',title:'',welcome:''}, c.login||{}) };
+}
+function setCustom(part, value){
+  const c = Object.assign({}, state.settings.custom || {});
+  c[part] = value; state.settings.custom = c;
+}
+
+/* ---------- 1. Rename words everywhere ---------- */
+let termRe = null, termMap = {}, termKey = null;
+const termDone = new WeakMap();
+function termSetup(){
+  const pairs = customOf().terms.filter(t => t && t.from && t.to && String(t.from).trim().toLowerCase() !== String(t.to).trim().toLowerCase());
+  const key = JSON.stringify(pairs);
+  if(key !== termKey){
+    termKey = key; termMap = {};
+    pairs.forEach(t => { termMap[String(t.from).trim().toLowerCase()] = String(t.to).trim(); });
+    const alts = Object.keys(termMap).sort((a,b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    termRe = alts.length ? new RegExp('\\b(' + alts.join('|') + ')\\b', 'gi') : null;
+  }
+  return termRe;
+}
+function termCase(src, to){
+  if(src.length > 1 && src === src.toUpperCase()) return to.toUpperCase();
+  if(src.charAt(0) === src.charAt(0).toUpperCase()) return to.charAt(0).toUpperCase() + to.slice(1);
+  return to.charAt(0).toLowerCase() + to.slice(1);
+}
+function renameTerms(str){ return termSetup() ? String(str).replace(termRe, m => termCase(m, termMap[m.toLowerCase()] || m)) : str; }
+function applyTermsDom(root){
+  if(!root || !termSetup()) return;
+  const walker = document.createTreeWalker(root, 4 /* SHOW_TEXT */);
+  const nodes = []; let n; while((n = walker.nextNode())) nodes.push(n);
+  nodes.forEach(node => {
+    const p = node.parentElement;
+    if(!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest('[data-noterm]')) return;
+    const t = node.nodeValue; if(!t || termDone.get(node) === t) return;
+    const o = renameTerms(t); termDone.set(node, o);
+    if(o !== t) node.nodeValue = o;
+  });
+  root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el => {
+    if(el.closest('[data-noterm]')) return;
+    ['placeholder','title','aria-label'].forEach(a => {
+      const v = el.getAttribute(a); if(!v || el['_td_'+a] === v) return;
+      const o = renameTerms(v); el['_td_'+a] = o; if(o !== v) el.setAttribute(a, o);
+    });
+  });
+}
+let customBodyObs = null;
+function startCustomObserver(){
+  if(customBodyObs || typeof MutationObserver === 'undefined' || !document.body) return;
+  customBodyObs = new MutationObserver(muts => muts.forEach(m => m.addedNodes.forEach(nd => {
+    if(nd.nodeType === 1 && nd.classList && nd.classList.contains('modal-backdrop')) setTimeout(() => applyTermsDom(nd), 0);
+  })));
+  customBodyObs.observe(document.body, {childList:true});
+}
+
+/* ---------- 2. Menu and pages ---------- */
+function applyNavCustom(list){
+  const nav = customOf().nav; if(!nav.length) return list;
+  const by = {}; nav.forEach((n, i) => { by[n.id] = Object.assign({}, n, {i}); });
+  const kept = list.filter(r => !(by[r.id] && by[r.id].hidden && !NAV_LOCKED.includes(r.id))).map(r => {
+    const n = by[r.id]; if(!n) return r;
+    const o = Object.assign({}, r);
+    if(n.label) o.label = n.label;
+    if(n.place === 'tab') delete o.menu; else if(n.place === 'menu' && !o.menu) o.menu = 'More';
+    return o;
+  });
+  return kept.map((r, k) => ({r, k})).sort((a, b) => {
+    const ia = by[a.r.id] ? by[a.r.id].i : 1e6, ib = by[b.r.id] ? by[b.r.id].i : 1e6;
+    return (ia - ib) || (a.k - b.k);
+  }).map(x => x.r);
+}
+
+/* ---------- 3. Home page ---------- */
+function homeIntroHtml(){
+  const h = customOf().home;
+  if(!h.title && !h.message && !h.banner) return '';
+  return `<div class="card" data-custom-welcome="1" style="padding:0;overflow:hidden">
+    ${h.banner ? `<img src="${escapeHtml(h.banner)}" alt="" style="display:block;width:100%;max-height:240px;object-fit:cover">` : ''}
+    ${(h.title || h.message) ? `<div style="padding:18px 22px">
+      ${h.title ? `<h2 style="margin:0 0 6px">${escapeHtml(h.title)}</h2>` : ''}
+      ${h.message ? `<p style="margin:0;white-space:pre-wrap">${escapeHtml(h.message)}</p>` : ''}
+    </div>` : ''}
+  </div>`;
+}
+function applyHomeHide(){
+  if(state.route !== 'summary') return;
+  const hide = customOf().home.hide || []; if(!hide.length) return;
+  const main = document.getElementById('mainArea'); if(!main) return;
+  const cards = [...main.querySelectorAll('.card')].filter(c => !c.dataset.customWelcome);
+  cards.forEach((c, i) => {
+    const h = c.querySelector('h2'); const t = h ? h.textContent.replace(/\s+/g, ' ').trim() : '';
+    if((i === 0 && hide.includes('overview')) || hide.some(k => k !== 'overview' && t.startsWith(k))) c.style.display = 'none';
+  });
+  main.querySelectorAll('.grid.g2').forEach(g => { if([...g.children].every(ch => ch.style.display === 'none')) g.style.display = 'none'; });
+}
+function fileToBannerDataUri(file){
+  return new Promise((resolve, reject) => {
+    if(!file) return reject(new Error('No file chosen.'));
+    if(!/^image\//.test(file.type)) return reject(new Error('Please choose an image (PNG, JPG or WEBP).'));
+    if(file.size > 6*1024*1024) return reject(new Error('That picture is too large. Use one under 6 MB.'));
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error('Could not read that file.'));
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('That picture could not be opened.'));
+      img.onload = () => {
+        const maxW = 1200, k = Math.min(1, maxW / (img.naturalWidth || maxW));
+        const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round((img.naturalWidth||maxW)*k)); cv.height = Math.max(1, Math.round((img.naturalHeight||400)*k));
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        let out = cv.toDataURL('image/jpeg', 0.8);
+        if(out.length > 400000) out = cv.toDataURL('image/jpeg', 0.6);
+        if(out.length > 450000) return reject(new Error('That picture is too detailed. Try a smaller one.'));
+        resolve(out);
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+/* ---------- 4. Club fees (charged from Data Entry) ---------- */
+function customFeeCardHtml(){
+  const fees = customOf().fees.filter(f => f && f.name);
+  const mem = state.members.filter(m => !m.resigned).slice().sort((a,b) => a.full.localeCompare(b.full));
+  if(!fees.length){
+    return canManage() ? `<div class="card"><h2><span class="dot"></span>Club fees</h2>
+      <p class="sub">You have not set up any club fees yet. Add them (name and usual amount) under <b>Customize</b>, and you can charge them from here.</p></div>` : '';
+  }
+  return `<div class="card" id="feeCard">
+    <h2><span class="dot"></span>Charge a club fee</h2>
+    <p class="sub">Record a fee that members have paid. It is added to the penalty pool, the same as other penalties, with the fee name in the note.</p>
+    <div class="grid g3">
+      <div><label>Fee</label><select id="feeSel">${fees.map(f => `<option value="${escapeHtml(f.id)}" data-amt="${Number(f.amount)||0}">${escapeHtml(f.name)}${Number(f.amount)?' ('+fmtR(f.amount)+')':''}</option>`).join('')}</select></div>
+      <div><label>Amount per member (R)</label><input type="number" id="feeAmt" min="0" step="1" value="${Number(fees[0].amount)||0}"></div>
+      <div><label>Date</label><input type="date" id="feeDate" value="${todayISO()}"></div>
+    </div>
+    <div style="margin-top:10px"><label>Note (optional)</label><input type="text" id="feeNote" placeholder="e.g. late for the AGM"></div>
+    <div style="margin-top:12px"><label>Members <span class="hint"><a href="#" id="feeAll">select all</a> · <a href="#" id="feeNone">clear</a></span></label>
+      <div id="feeMembers" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px;max-height:240px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:var(--radius-sm)">
+        ${mem.map(m => `<label style="display:flex;gap:7px;align-items:center;font-weight:400;font-size:13px;margin:0"><input type="checkbox" data-feemember="${escapeHtml(m.full)}"> ${escapeHtml(m.full)}</label>`).join('')}
+      </div></div>
+    <div class="btnrow" style="margin-top:12px"><button class="btn" id="feeRecordBtn">Record fee</button></div>
+  </div>`;
+}
+function wireFeeCard(){
+  const card = document.getElementById('feeCard'); if(!card) return;
+  const sel = document.getElementById('feeSel');
+  sel.onchange = () => { document.getElementById('feeAmt').value = Number(sel.selectedOptions[0].dataset.amt) || 0; };
+  const tick = v => card.querySelectorAll('[data-feemember]').forEach(c => c.checked = v);
+  document.getElementById('feeAll').onclick = e => { e.preventDefault(); tick(true); };
+  document.getElementById('feeNone').onclick = e => { e.preventDefault(); tick(false); };
+  document.getElementById('feeRecordBtn').onclick = async () => {
+    const fee = customOf().fees.find(f => f.id === sel.value);
+    const amt = Number(document.getElementById('feeAmt').value) || 0;
+    const date = document.getElementById('feeDate').value || todayISO();
+    const note = document.getElementById('feeNote').value.trim();
+    const names = [...card.querySelectorAll('[data-feemember]:checked')].map(c => c.dataset.feemember);
+    if(!fee){ toast('Choose a fee.', true); return; }
+    if(amt <= 0){ toast('Enter an amount above zero.', true); return; }
+    if(!names.length){ toast('Tick at least one member.', true); return; }
+    if(!await confirmModal('Record fee', `Record <b>${escapeHtml(fee.name)}</b> of ${fmtR(amt)} for ${names.length} member${names.length===1?'':'s'} (${fmtR(amt*names.length)} in total)?`, 'Record', false)) return;
+    const month = MON_SHORT[new Date(date + 'T00:00:00').getMonth()] || currentFiscalMonthGuess();
+    const rows = names.map(n => ({id:uid('d'), date:date+'T00:00:00', name:n, month, year:state.settings.yearLabel,
+      contr:0, loanRep:0, intPay:0, pena:amt, b2s:0, funeral:0, taken:0, powng:0,
+      source:'customfee', note: fee.name + (note ? ' — ' + note : '')}));
+    state.datalog.push(...rows);
+    Store.persist();
+    try{ await Store.syncTable('mk_datalog', rows, dlToDb); toast(`${fee.name} recorded for ${rows.length} member${rows.length===1?'':'s'}.`); }
+    catch(e){ toast('Could not save: ' + e.message, true); }
+    render();
+  };
+}
+
+/* ---------- 5. Extra member details ---------- */
+function customFieldsFormHtml(extra){
+  const fields = customOf().fields.filter(f => f && f.label); if(!fields.length) return '';
+  extra = extra || {};
+  return fields.map(f => {
+    const v = extra[f.id] == null ? '' : String(extra[f.id]); let inp;
+    if(f.type === 'yesno') inp = `<select data-cf="${escapeHtml(f.id)}"><option value=""></option><option ${v==='Yes'?'selected':''}>Yes</option><option ${v==='No'?'selected':''}>No</option></select>`;
+    else if(f.type === 'choice') inp = `<select data-cf="${escapeHtml(f.id)}"><option value=""></option>${String(f.options||'').split(',').map(o => o.trim()).filter(Boolean).map(o => `<option ${v===o?'selected':''}>${escapeHtml(o)}</option>`).join('')}</select>`;
+    else inp = `<input type="${f.type==='number'?'number':f.type==='date'?'date':'text'}" data-cf="${escapeHtml(f.id)}" value="${escapeHtml(v)}">`;
+    return `<div><label>${escapeHtml(f.label)}</label>${inp}</div>`;
+  }).join('');
+}
+function readCustomFields(scope, existing){
+  const out = Object.assign({}, existing || {});
+  customOf().fields.forEach(f => { const el = scope && scope.querySelector('[data-cf="' + f.id + '"]'); if(el) out[f.id] = String(el.value).trim(); });
+  return out;
+}
+function memberExtraLine(m){
+  const ex = m.extra || {}; const parts = customOf().fields.filter(f => f && f.label && ex[f.id] !== undefined && ex[f.id] !== '').map(f => escapeHtml(f.label) + ': ' + escapeHtml(String(ex[f.id])));
+  return parts.length ? ' · ' + parts.join(' · ') : '';
+}
+function memberDbExtra(m){ return (m.extra && Object.keys(m.extra).length) ? {extra:m.extra} : {}; }   // only sent once the club uses extra details
+
+/* ---------- 6. Printouts ---------- */
+function applyPrintBlocks(){
+  const main = document.getElementById('mainArea'); if(!main || !main.parentNode) return;
+  const p = customOf().print;
+  if(!document.getElementById('printCustomCss')){
+    const st = document.createElement('style'); st.id = 'printCustomCss';
+    st.textContent = '.print-only{display:none}@media print{.print-only{display:block !important}}';
+    document.head.appendChild(st);
+  }
+  ['printHead','printFoot'].forEach(id => { const el = document.getElementById(id); if(el) el.remove(); });
+  const logo = (state.settings.brand && state.settings.brand.logo) ? clubLogoUri() : '';
+  if(p.header || p.subheader || (p.showLogo && logo)){
+    const h = document.createElement('div'); h.id = 'printHead'; h.className = 'print-only';
+    h.style.cssText = 'text-align:center;margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #000';
+    h.innerHTML = `${p.showLogo && logo ? `<img src="${escapeHtml(logo)}" alt="" style="height:54px;margin-bottom:6px">` : ''}
+      ${p.header ? `<div style="font-size:20px;font-weight:700">${escapeHtml(p.header)}</div>` : ''}
+      ${p.subheader ? `<div style="font-size:13px">${escapeHtml(p.subheader)}</div>` : ''}`;
+    main.parentNode.insertBefore(h, main);
+  }
+  const sigs = (p.signatures || []).filter(s => s && s.trim());
+  if(p.footer || sigs.length){
+    const f = document.createElement('div'); f.id = 'printFoot'; f.className = 'print-only';
+    f.style.cssText = 'margin-top:30px;font-size:12px';
+    f.innerHTML = `${sigs.length ? `<div style="display:flex;gap:28px;flex-wrap:wrap;margin-bottom:14px">${sigs.map(s => `<div style="flex:1;min-width:150px"><div style="border-bottom:1px solid #000;height:34px"></div><div style="margin-top:4px">${escapeHtml(s)}</div><div style="margin-top:2px">Date: ____________</div></div>`).join('')}</div>` : ''}
+      ${p.footer ? `<div style="text-align:center;white-space:pre-wrap">${escapeHtml(p.footer)}</div>` : ''}`;
+    main.parentNode.insertBefore(f, main.nextSibling);
+  }
+}
+
+/* ---------- Put it all on screen (runs after every render) ---------- */
+function applyCustomDom(root){
+  try{
+    startCustomObserver();
+    applyHomeHide();
+    applyPrintBlocks();
+    applyTermsDom(root || document.getElementById('app'));
+    document.querySelectorAll('.modal-backdrop').forEach(m => applyTermsDom(m));
+  }catch(e){ console.error('customize pass failed', e); }
+}
+
+/* ---------- The club's own sign-in page ---------- */
+let publicClub = null, publicClubTried = false;
+async function loadPublicClub(slug){
+  try{
+    const r = await fetch(Store.cloud.url + '/rest/v1/rpc/mk_club_public', {method:'POST',
+      headers:{'apikey':Store.cloud.key, 'Authorization':'Bearer ' + Store.cloud.key, 'Content-Type':'application/json'},
+      body: JSON.stringify({p_slug: slug})});
+    if(!r.ok) return;
+    const j = await r.json();
+    if(j && j.name) publicClub = {name:j.name, page:j.page || {}};
+  }catch(e){ /* the normal sign-in page still works */ }
+}
+function maybeLoadPublicClub(){
+  if(publicClubTried) return; publicClubTried = true;
+  try{ const s = new URLSearchParams(location.search).get('club'); if(s && Store.isCloud()) loadPublicClub(s).then(() => { if(publicClub) render(); }); }catch(e){}
+}
+function loginLinkFor(slug){ return location.origin + location.pathname + '?club=' + encodeURIComponent(slug); }
+
+/* ---------- The Customize screen ---------- */
+let custDraft = {};
+function custCard(title, sub, body){ return `<div class="card"><h2><span class="dot"></span>${title}</h2><p class="sub">${sub}</p>${body}</div>`; }
+function custRowDel(){ return `<button type="button" class="btn danger sm" data-del title="Remove">${icon('trash',12)}</button>`; }
+
+function wordingCardHtml(){
+  let list = custDraft.terms;
+  if(!list){
+    const saved = customOf().terms, have = {};
+    saved.forEach(t => have[String(t.from).toLowerCase()] = t);
+    list = CUSTOM_DEFAULT_TERMS.map(w => ({from:w, to:(have[w.toLowerCase()]||{}).to || ''}))
+      .concat(saved.filter(t => !CUSTOM_DEFAULT_TERMS.some(w => w.toLowerCase() === String(t.from).toLowerCase())));
+  }
+  return `<div class="card" id="wordCard" data-noterm="1">
+    <h2><span class="dot"></span>Your club's words</h2>
+    <p class="sub">Type your own word next to any word you want to change. It is swapped everywhere in the portal, in capitals and small letters too. Leave it empty to keep the usual word. Use matching singular and plural words, for example Member and Members.</p>
+    <div class="tablewrap"><table><thead><tr><th>Usual word</th><th>Your word</th><th></th></tr></thead><tbody>
+      ${list.map((t, i) => `<tr data-i="${i}"><td><input type="text" data-from value="${escapeHtml(t.from)}"></td><td><input type="text" data-to value="${escapeHtml(t.to)}" placeholder="same"></td><td>${custRowDel()}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="btnrow" style="margin-top:12px"><button type="button" class="btn secondary sm" id="wordAdd">${icon('plus',13)} Add another word</button><button type="button" class="btn" id="wordSave">Save wording</button></div>
+  </div>`;
+}
+function readWording(){ return [...document.querySelectorAll('#wordCard tbody tr')].map(tr => ({from:tr.querySelector('[data-from]').value.trim(), to:tr.querySelector('[data-to]').value.trim()})); }
+
+function navCardHtml(){
+  let list = custDraft.nav;
+  if(!list){
+    const all = ROUTES.concat([CUSTOMIZE_ROUTE]), saved = customOf().nav, by = {};
+    saved.forEach(n => by[n.id] = n);
+    list = all.map(r => ({id:r.id, def:r.label, label:(by[r.id]||{}).label || '', hidden:!!(by[r.id]||{}).hidden, place:(by[r.id]||{}).place || (r.menu ? 'menu' : 'tab')}));
+    const order = {}; saved.forEach((n, i) => order[n.id] = i);
+    list = list.map((x, k) => ({x, k})).sort((a, b) => ((order[a.x.id] ?? 1e6) - (order[b.x.id] ?? 1e6)) || (a.k - b.k)).map(o => o.x);
+  }
+  return `<div class="card" id="navCard" data-noterm="1">
+    <h2><span class="dot"></span>Menu and pages</h2>
+    <p class="sub">Rename pages, change their order, hide the ones your club does not use, or move them between the main bar and the menu button. Settings, Users and Customize can never be hidden.</p>
+    <div class="tablewrap"><table><thead><tr><th style="width:80px">Order</th><th>Page</th><th>Your name for it</th><th>Shown in</th><th>Visible</th></tr></thead><tbody>
+      ${list.map((n, i) => `<tr data-id="${escapeHtml(n.id)}" data-def="${escapeHtml(n.def)}">
+        <td><button type="button" class="btn secondary sm" data-up ${i===0?'disabled':''}>↑</button> <button type="button" class="btn secondary sm" data-down ${i===list.length-1?'disabled':''}>↓</button></td>
+        <td>${escapeHtml(n.def)}</td>
+        <td><input type="text" data-label value="${escapeHtml(n.label)}" placeholder="${escapeHtml(n.def)}"></td>
+        <td><select data-place><option value="tab" ${n.place==='tab'?'selected':''}>Main bar</option><option value="menu" ${n.place==='menu'?'selected':''}>Menu button</option></select></td>
+        <td><input type="checkbox" data-vis ${n.hidden?'':'checked'} ${NAV_LOCKED.includes(n.id)?'disabled':''}></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="btnrow" style="margin-top:12px"><button type="button" class="btn secondary sm" id="navReset">Back to standard</button><button type="button" class="btn" id="navSave">Save menu</button></div>
+  </div>`;
+}
+function readNav(){ return [...document.querySelectorAll('#navCard tbody tr')].map(tr => ({id:tr.dataset.id, def:tr.dataset.def, label:tr.querySelector('[data-label]').value.trim(), place:tr.querySelector('[data-place]').value, hidden:!tr.querySelector('[data-vis]').checked})); }
+
+function homeCardHtml(){
+  const h = custDraft.home || customOf().home;
+  return `<div class="card" id="homeCard">
+    <h2><span class="dot"></span>Home page</h2>
+    <p class="sub">A welcome shown at the top of the Summary page for admins and for every member, and the choice of which summary sections to show.</p>
+    <div class="grid g2">
+      <div><label>Welcome title</label><input type="text" id="homeTitle" maxlength="80" value="${escapeHtml(h.title)}" placeholder="e.g. Welcome to our stokvel"></div>
+      <div><label>Banner picture</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label class="btn secondary sm" style="cursor:pointer;margin:0">Choose picture<input type="file" id="homeBanner" accept="image/*" style="display:none"></label>
+          <button type="button" class="btn secondary sm" id="homeBannerClear">Remove</button>
+          ${h.banner ? `<img src="${escapeHtml(h.banner)}" alt="Banner preview" style="height:44px;border-radius:6px">` : '<span class="hint">No banner</span>'}
+        </div></div>
+    </div>
+    <div style="margin-top:10px"><label>Welcome message</label><textarea id="homeMsg" rows="3" maxlength="600" placeholder="e.g. Meetings are on the first Saturday of every month at the hall.">${escapeHtml(h.message)}</textarea></div>
+    <label style="margin-top:12px;display:block">Summary sections to show</label>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 14px;margin-top:6px">
+      ${HOME_SECTIONS.map(s => `<label style="display:flex;gap:7px;align-items:center;font-weight:400;font-size:13px;margin:0"><input type="checkbox" data-homesec="${escapeHtml(s.key)}" ${(h.hide||[]).includes(s.key)?'':'checked'}> ${escapeHtml(s.label)}</label>`).join('')}
+    </div>
+    <div class="btnrow" style="margin-top:14px"><button type="button" class="btn" id="homeSave">Save home page</button></div>
+  </div>`;
+}
+function readHome(){
+  const base = custDraft.home || customOf().home;
+  return {title:document.getElementById('homeTitle').value.trim(), message:document.getElementById('homeMsg').value.trim(), banner:base.banner || '',
+          hide:[...document.querySelectorAll('[data-homesec]')].filter(c => !c.checked).map(c => c.dataset.homesec)};
+}
+
+function feesCardHtml(){
+  const list = custDraft.fees || customOf().fees;
+  return `<div class="card" id="feesCard">
+    <h2><span class="dot"></span>Club fees</h2>
+    <p class="sub">Your club's own fees and penalties, such as a late-for-AGM fine or a levy. Each one appears in Data Entry, where you pick the members and record it. The usual amount is a starting point you can change each time.</p>
+    ${list.length ? `<div class="tablewrap"><table><thead><tr><th>Fee name</th><th class="num">Usual amount (R)</th><th></th></tr></thead><tbody>
+      ${list.map(f => `<tr data-id="${escapeHtml(f.id)}"><td><input type="text" data-fname value="${escapeHtml(f.name)}" maxlength="60" placeholder="e.g. Late for AGM"></td><td><input type="number" data-famt min="0" step="1" value="${Number(f.amount)||0}"></td><td>${custRowDel()}</td></tr>`).join('')}
+    </tbody></table></div>` : `<div class="empty">No fees yet.</div>`}
+    <div class="btnrow" style="margin-top:12px"><button type="button" class="btn secondary sm" id="feeAdd">${icon('plus',13)} Add a fee</button><button type="button" class="btn" id="feesSave">Save fees</button></div>
+  </div>`;
+}
+function readFees(){ return [...document.querySelectorAll('#feesCard tbody tr')].map(tr => ({id:tr.dataset.id, name:tr.querySelector('[data-fname]').value.trim(), amount:Number(tr.querySelector('[data-famt]').value)||0})); }
+
+function fieldsCardHtml(){
+  const list = custDraft.fields || customOf().fields;
+  return `<div class="card" id="fieldsCard">
+    <h2><span class="dot"></span>Extra member details</h2>
+    <p class="sub">Details your club wants to keep for every member, such as ID number, ward, plot number or next of kin. They appear when you add or edit a member and on the member list. Take care with private details: only people who can open the Members page will see them.</p>
+    ${list.length ? `<div class="tablewrap"><table><thead><tr><th>Detail name</th><th>Type</th><th>Choices <span class="hint">(for lists: separate with commas)</span></th><th></th></tr></thead><tbody>
+      ${list.map(f => `<tr data-id="${escapeHtml(f.id)}"><td><input type="text" data-flabel value="${escapeHtml(f.label)}" maxlength="40" placeholder="e.g. Ward"></td>
+        <td><select data-ftype>${Object.entries(FIELD_TYPES).map(([k,v]) => `<option value="${k}" ${f.type===k?'selected':''}>${v}</option>`).join('')}</select></td>
+        <td><input type="text" data-fopts value="${escapeHtml(f.options||'')}" ${f.type==='choice'?'':'disabled'} placeholder="e.g. North, South, East"></td><td>${custRowDel()}</td></tr>`).join('')}
+    </tbody></table></div>` : `<div class="empty">No extra details yet.</div>`}
+    <div class="btnrow" style="margin-top:12px"><button type="button" class="btn secondary sm" id="fieldAdd">${icon('plus',13)} Add a detail</button><button type="button" class="btn" id="fieldsSave">Save details</button></div>
+  </div>`;
+}
+function readFields(){ return [...document.querySelectorAll('#fieldsCard tbody tr')].map(tr => ({id:tr.dataset.id, label:tr.querySelector('[data-flabel]').value.trim(), type:tr.querySelector('[data-ftype]').value, options:tr.querySelector('[data-fopts]').value.trim()})); }
+
+function printCardHtml(){
+  const p = custDraft.print || customOf().print;
+  const sigs = p.signatures || [];
+  return `<div class="card" id="printCard">
+    <h2><span class="dot"></span>Printouts</h2>
+    <p class="sub">What appears at the top and bottom of every page you print or save as PDF (Summary, Main Sheet, reports, the audit).</p>
+    <div class="grid g2">
+      <div><label>Heading</label><input type="text" id="prHead" maxlength="90" value="${escapeHtml(p.header)}" placeholder="${escapeHtml(state.settings.clubName||'Your club')}"></div>
+      <div><label>Line under the heading</label><input type="text" id="prSub" maxlength="120" value="${escapeHtml(p.subheader)}" placeholder="e.g. Reg. no. 123/456 · PO Box 1, Town"></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:10px"><input type="checkbox" id="prLogo" ${p.showLogo!==false?'checked':''}> Show the club logo (if you uploaded one in Look &amp; feel)</label>
+    <div style="margin-top:10px"><label>Footer text</label><textarea id="prFoot" rows="2" maxlength="300" placeholder="e.g. Confidential: for members of the club only.">${escapeHtml(p.footer)}</textarea></div>
+    <label style="margin-top:12px;display:block">Signature lines <span class="hint">e.g. Chairperson, Treasurer, Auditor</span></label>
+    <div id="prSigs">${sigs.map((s, i) => `<div style="display:flex;gap:8px;margin-top:6px" data-i="${i}"><input type="text" data-sig value="${escapeHtml(s)}" placeholder="e.g. Treasurer">${custRowDel()}</div>`).join('')}</div>
+    <div class="btnrow" style="margin-top:12px"><button type="button" class="btn secondary sm" id="sigAdd">${icon('plus',13)} Add a signature line</button><button type="button" class="btn" id="printSave">Save printouts</button></div>
+  </div>`;
+}
+function readPrint(){
+  return {header:document.getElementById('prHead').value.trim(), subheader:document.getElementById('prSub').value.trim(), footer:document.getElementById('prFoot').value.trim(),
+          showLogo:document.getElementById('prLogo').checked, signatures:[...document.querySelectorAll('#prSigs [data-sig]')].map(i => i.value.trim())};
+}
+
+function loginCardHtml(){
+  const l = customOf().login, link = l.slug ? loginLinkFor(l.slug) : '';
+  return `<div class="card" id="loginCard">
+    <h2><span class="dot"></span>Your club's sign-in page</h2>
+    <p class="sub">Give your members a link that opens a sign-in page with your club's name, logo, colours and welcome message. It uses your Look &amp; feel choices. Save this again after you change your logo or colours.</p>
+    <div class="grid g2">
+      <div><label>Link name <span class="hint">letters, numbers and dashes, at least 3</span></label><input type="text" id="lgSlug" maxlength="40" value="${escapeHtml(l.slug)}" placeholder="e.g. sunrise-savings"></div>
+      <div><label>Title on the sign-in page</label><input type="text" id="lgTitle" maxlength="80" value="${escapeHtml(l.title)}" placeholder="${escapeHtml(state.settings.clubName||'Your club')}"></div>
+    </div>
+    <div style="margin-top:10px"><label>Welcome message</label><textarea id="lgWelcome" rows="3" maxlength="400" placeholder="e.g. Members, sign in with the email address your club has on record.">${escapeHtml(l.welcome)}</textarea></div>
+    ${link ? `<p class="sub" style="margin-top:10px">Share this link with your members: <b data-noterm="1" id="lgLink">${escapeHtml(link)}</b> <button type="button" class="btn secondary sm" id="lgCopy">Copy link</button></p>` : ''}
+    <div class="btnrow" style="margin-top:12px"><button type="button" class="btn" id="loginSave">Save sign-in page</button></div>
+  </div>`;
+}
+
+function viewCustomize(){
+  if(!canManage()) return `<div class="card">Only the club administrator can customize the portal.</div>`;
+  return `
+  <div class="card"><h2><span class="dot"></span>Customize your club</h2>
+    <p class="sub">Make the portal your own. Each club's choices are private to that club. Colours, typeface and logo are under <b>Settings &rsaquo; Look &amp; feel</b>.</p></div>
+  ${wordingCardHtml()}
+  ${navCardHtml()}
+  ${homeCardHtml()}
+  ${feesCardHtml()}
+  ${fieldsCardHtml()}
+  ${printCardHtml()}
+  ${loginCardHtml()}`;
+}
+
+function wireCustomize(){
+  const redraw = (id, html, wire) => { const el = document.getElementById(id); if(el){ el.outerHTML = html; wire(); applyTermsDom(document.getElementById(id)); } };
+  const saveAll = async (msg) => { Store.persist(); try{ await saveSettingsCloud(); toast(msg); }catch(e){ toast('Could not save: ' + e.message, true); } };
+
+  const wireWording = () => {
+    const c = document.getElementById('wordCard'); if(!c) return;
+    c.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const i = Number(b.closest('tr').dataset.i); const l = readWording(); l.splice(i, 1); custDraft.terms = l; redraw('wordCard', wordingCardHtml(), wireWording); });
+    document.getElementById('wordAdd').onclick = () => { const l = readWording(); l.push({from:'', to:''}); custDraft.terms = l; redraw('wordCard', wordingCardHtml(), wireWording); };
+    document.getElementById('wordSave').onclick = async () => {
+      const l = readWording().filter(t => t.from && t.to);
+      setCustom('terms', l); custDraft.terms = null; termKey = null;
+      await saveAll('Wording saved.'); render();
+    };
+  };
+  const wireNav = () => {
+    const c = document.getElementById('navCard'); if(!c) return;
+    const move = (tr, d) => { const l = readNav(); const i = l.findIndex(x => x.id === tr.dataset.id); const j = i + d; if(j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; custDraft.nav = l; redraw('navCard', navCardHtml(), wireNav); };
+    c.querySelectorAll('[data-up]').forEach(b => b.onclick = () => move(b.closest('tr'), -1));
+    c.querySelectorAll('[data-down]').forEach(b => b.onclick = () => move(b.closest('tr'), 1));
+    document.getElementById('navReset').onclick = async () => { setCustom('nav', []); custDraft.nav = null; await saveAll('Menu is back to standard.'); render(); };
+    document.getElementById('navSave').onclick = async () => {
+      const l = readNav().map(n => ({id:n.id, label:n.label, place:n.place, hidden:NAV_LOCKED.includes(n.id) ? false : n.hidden}));
+      setCustom('nav', l); custDraft.nav = null; await saveAll('Menu saved.'); render();
+    };
+  };
+  const wireHome = () => {
+    const c = document.getElementById('homeCard'); if(!c) return;
+    document.getElementById('homeBanner').onchange = async (e) => {
+      try{ const d = readHome(); d.banner = await fileToBannerDataUri(e.target.files[0]); custDraft.home = d; redraw('homeCard', homeCardHtml(), wireHome); }
+      catch(err){ toast(err.message, true); }
+    };
+    document.getElementById('homeBannerClear').onclick = () => { const d = readHome(); d.banner = ''; custDraft.home = d; redraw('homeCard', homeCardHtml(), wireHome); };
+    document.getElementById('homeSave').onclick = async () => { setCustom('home', readHome()); custDraft.home = null; await saveAll('Home page saved.'); render(); };
+  };
+  const wireFees = () => {
+    const c = document.getElementById('feesCard'); if(!c) return;
+    c.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const id = b.closest('tr').dataset.id; custDraft.fees = readFees().filter(f => f.id !== id); redraw('feesCard', feesCardHtml(), wireFees); });
+    document.getElementById('feeAdd').onclick = () => { const l = readFees(); l.push({id:uid('f'), name:'', amount:0}); custDraft.fees = l; redraw('feesCard', feesCardHtml(), wireFees); };
+    document.getElementById('feesSave').onclick = async () => { setCustom('fees', readFees().filter(f => f.name)); custDraft.fees = null; await saveAll('Fees saved.'); render(); };
+  };
+  const wireFields = () => {
+    const c = document.getElementById('fieldsCard'); if(!c) return;
+    c.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const id = b.closest('tr').dataset.id; custDraft.fields = readFields().filter(f => f.id !== id); redraw('fieldsCard', fieldsCardHtml(), wireFields); });
+    c.querySelectorAll('[data-ftype]').forEach(s => s.onchange = () => { custDraft.fields = readFields(); redraw('fieldsCard', fieldsCardHtml(), wireFields); });
+    document.getElementById('fieldAdd').onclick = () => { const l = readFields(); l.push({id:uid('x'), label:'', type:'text', options:''}); custDraft.fields = l; redraw('fieldsCard', fieldsCardHtml(), wireFields); };
+    document.getElementById('fieldsSave').onclick = async () => { setCustom('fields', readFields().filter(f => f.label)); custDraft.fields = null; await saveAll('Member details saved.'); render(); };
+  };
+  const wirePrint = () => {
+    const c = document.getElementById('printCard'); if(!c) return;
+    c.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const d = readPrint(); d.signatures.splice(Number(b.closest('[data-i]').dataset.i), 1); custDraft.print = d; redraw('printCard', printCardHtml(), wirePrint); });
+    document.getElementById('sigAdd').onclick = () => { const d = readPrint(); d.signatures.push(''); custDraft.print = d; redraw('printCard', printCardHtml(), wirePrint); };
+    document.getElementById('printSave').onclick = async () => { const d = readPrint(); d.signatures = d.signatures.filter(Boolean); setCustom('print', d); custDraft.print = null; await saveAll('Printouts saved.'); render(); };
+  };
+  const wireLogin = () => {
+    const c = document.getElementById('loginCard'); if(!c) return;
+    const copy = document.getElementById('lgCopy');
+    if(copy) copy.onclick = async () => { try{ await navigator.clipboard.writeText(document.getElementById('lgLink').textContent); toast('Link copied.'); }catch(e){ toast('Select the link and copy it.', true); } };
+    document.getElementById('loginSave').onclick = async () => {
+      const slug = document.getElementById('lgSlug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+      const title = document.getElementById('lgTitle').value.trim(), welcome = document.getElementById('lgWelcome').value.trim();
+      if(slug && slug.length < 3){ toast('The link name needs at least 3 letters or numbers.', true); return; }
+      const b = brandOf(state.settings.brand);
+      const page = {title, welcome, logo:b.logo || '', brand:{theme:b.theme, primary:b.primary, font:b.font, corners:b.corners}};
+      try{
+        await Store.cloudFetch('rpc/mk_set_public_page', {method:'POST', body:JSON.stringify({p_slug:slug, p_page:page})});
+      }catch(e){
+        let m = e.message || ''; try{ m = JSON.parse(m.slice(m.indexOf('{'))).message || m; }catch(_){}
+        toast(/mk_set_public_page|PGRST202|404/.test(m) ? 'The sign-in page needs the latest database update (customize-upgrade.sql) before it can be saved.' : m, true); return;
+      }
+      setCustom('login', {slug, title, welcome});
+      await saveAll(slug ? 'Sign-in page saved.' : 'Sign-in page switched off.'); render();
+    };
+  };
+  wireWording(); wireNav(); wireHome(); wireFees(); wireFields(); wirePrint(); wireLogin();
 }
 
 /* ---------------------------------------------------------------------
@@ -1296,7 +1814,7 @@ const Store = {
         this.cloudFetch('mk_executives?select=*').catch(()=>null),
       ]);
       state.execList = Array.isArray(execRows) ? execRows.map(r => ({full:r.member_full, role:r.role_title})) : null;
-      state.members = (members||[]).map(r => ({id:r.id, surname:r.surname, name:r.name, full:r.full_name, fixed:Number(r.fixed), resigned:!!r.resigned, resignedDate:r.resigned_date||null, outOfProvince:!!r.out_of_province}));
+      state.members = (members||[]).map(r => ({id:r.id, surname:r.surname, name:r.name, full:r.full_name, fixed:Number(r.fixed), resigned:!!r.resigned, resignedDate:r.resigned_date||null, outOfProvince:!!r.out_of_province, extra:r.extra||{}}));
       state.datalog = (datalog||[]).map(r => ({
         id:r.id, date:r.date, name:r.name, month:r.month, year:r.year,
         contr:Number(r.contr), loanRep:Number(r.loan_rep), intPay:Number(r.int_pay), pena:Number(r.pena),
@@ -1354,7 +1872,7 @@ const Store = {
 
   // Used by "Import backup": writes everything in state up to the cloud.
   async pushAllToCloud(){
-    await this.syncTable('mk_members', state.members, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
+    await this.syncTable('mk_members', state.members, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
     await this.syncTable('mk_datalog', state.datalog, dlToDb);
     await this.syncTable('mk_settings', [{id:settingsId()}], () => ({id:settingsId(), data: JSON.stringify(state.settings)}));
   }
@@ -1428,7 +1946,7 @@ function computeShareSnapshot(){
   const totalMeetingPen = state.datalog.reduce((a,d) => a + (d.source==='attendance' ? (Number(d.pena)||0) : 0), 0);
   const totalOtherPen = state.datalog.reduce((a,d) => a + (d.source!=='attendance' ? (Number(d.pena)||0) : 0), 0);
   const totalPaid = totalMeetingPen + totalOtherPen;
-  const fund = Number(state.settings.functionFundCost)||0;
+  const fund = (Number(state.settings.functionFundCost)||0) + opCostDeduction().pen;
   // Function fund cost is deducted from other penalties first, then meeting penalties
   const otherPenNet = Math.max(totalOtherPen - fund, 0);
   const remainingFund = Math.max(fund - totalOtherPen, 0);
@@ -1475,6 +1993,24 @@ function poolPerActiveMember(){
 
 // Everything in the penalty pool comes straight from the DataLog (every row's "penalties paid"), whoever it came from:
 // active members, resigned members (their penalties, 5% share and 20%), and deleted members whose paid penalties were kept.
+// ---- Operating costs ----
+// Petrol and misc (bank visits) plus venue and chair hire (meetings) are recorded all year in the audit tab.
+// They are only deducted at year-end, from the penalty pool or from the bank interest, as the executive chooses.
+function operatingCostsRecorded(){
+  const fy = Number(state.settings.yearLabel);
+  const inYear = d => { const f = d ? fiscalOfDate(d) : null; return !!f && Number(f.fy) === fy; };
+  const trips = (bankTripsCache||[]).filter(t => inYear(t.trip_date));
+  const meets = (state.attMeetings||[]).filter(m => inYear(m.date));
+  const sumOf = (arr, f) => arr.reduce((a,x) => a + (Number(f(x))||0), 0);
+  const petrol = sumOf(trips, t => t.petrol), misc = sumOf(trips, t => t.misc_amount);
+  const venue = sumOf(meets, m => m.venueCost), chairs = sumOf(meets, m => m.chairHire);
+  return {petrol, misc, venue, chairs, total: petrol+misc+venue+chairs, loaded: bankTripsCache !== null};
+}
+function opCostDeduction(){
+  const amt = Math.max(Number(state.settings.opCostsDeduct)||0, 0), from = state.settings.opCostsFrom;
+  return {pen: from==='penalties' ? amt : 0, bank: from==='bank' ? amt : 0};
+}
+
 function penaltyPoolBreakdown(){
   const r2 = x => Math.round((Number(x)||0)*100)/100;
   const active = new Set(activeMembers().map(m => m.full));
@@ -1486,7 +2022,7 @@ function penaltyPoolBreakdown(){
     else fromDeleted += v;
   });
   const total = fromActive + fromResigned + fromDeleted;
-  const fund = Number(state.settings.functionFundCost)||0;
+  const fund = (Number(state.settings.functionFundCost)||0) + opCostDeduction().pen;
   const net = Math.max(total - fund, 0);
   const n = activeMembers().length;
   return {fromActive:r2(fromActive), fromResigned:r2(fromResigned), fromDeleted:r2(fromDeleted), total:r2(total), fund, net:r2(net), perMember: n>0 ? r2(net/n) : 0, n};
@@ -1508,7 +2044,7 @@ function penaltyShareForMember(member){
   if(!on) return 0;
   const totalMeetingPen = state.datalog.reduce((a,d) => a + (d.source==='attendance' ? (Number(d.pena)||0) : 0), 0);
   const totalOtherPen = state.datalog.reduce((a,d) => a + (d.source!=='attendance' ? (Number(d.pena)||0) : 0), 0);
-  const fund = Number(state.settings.functionFundCost)||0;
+  const fund = (Number(state.settings.functionFundCost)||0) + opCostDeduction().pen;
   const otherPenNet = Math.max(totalOtherPen - fund, 0);
   const remainingFund = Math.max(fund - totalOtherPen, 0);
   const meetingPenNet = Math.max(totalMeetingPen - remainingFund, 0);
@@ -1523,7 +2059,7 @@ function penaltyShareForMember(member){
 function penaltySharePerActiveMember(){
   const snap = memberShareSnap(); if(snap) return Number(snap.penaltyPer)||0;
   const totalPenaltiesPaid = state.datalog.reduce((s,d) => s + (Number(d.pena)||0), 0);
-  const net = Math.max(totalPenaltiesPaid - (Number(state.settings.functionFundCost)||0), 0);
+  const net = Math.max(totalPenaltiesPaid - ((Number(state.settings.functionFundCost)||0) + opCostDeduction().pen), 0);
   const n = activeMembers().length;
   return n > 0 ? net / n : 0;
 }
@@ -1533,7 +2069,7 @@ function bankInterestPerActiveMember(){
   // B2S members are included — they get their bank interest share when B2S is paid out
   const n = activeMembers().length + b2sMembers().length;
   const reserve = Number(state.settings.bankReserve)||0;
-  const distributable = Math.max((Number(state.settings.bankInterest)||0) - reserve, 0);
+  const distributable = Math.max((Number(state.settings.bankInterest)||0) - reserve - opCostDeduction().bank, 0);
   return n > 0 ? distributable / n : 0;
 }
 
@@ -2126,7 +2662,7 @@ const ROUTES = [
 ];
 
 function routesForRole(role){
-  return ROUTES.filter(r => r.roles.includes(role) && (!r.perm || role==='admin' || can(r.perm)) && (!r.feat || feat(r.feat)));
+  return applyNavCustom(ROUTES.concat([CUSTOMIZE_ROUTE]).filter(r => r.roles.includes(role) && (!r.perm || role==='admin' || can(r.perm)) && (!r.feat || feat(r.feat))));
 }
 
 function exportPdf(orientation){
@@ -2276,7 +2812,7 @@ function renderMemberSelfShell(){
     main.innerHTML = `<div class="card"><h2><span class="dot"></span>No linked member record</h2>
       <p class="sub">Your account is approved as a member viewer, but isn't linked to a member record yet. Ask the admin to link your account from the Users screen.</p></div>`;
   } else {
-    main.innerHTML = memberDetailHtml(member, {readonly:true});
+    main.innerHTML = homeIntroHtml() + memberDetailHtml(member, {readonly:true});
   }
   document.getElementById('themeBtn').onclick = () => { applyTheme(state.theme==='dark'?'light':'dark'); renderMemberSelfShell(); };
   const cpBtn = document.getElementById('changePwBtn');
@@ -2312,6 +2848,7 @@ function renderAuditorShell(){
 function render(){ renderCore(); addClubSwitcher(); addLegalFooter(); }
 function renderCore(){
   startRuleObserver();
+  maybeLoadPublicClub();
   if(!Store.isCloud()){
     document.getElementById('app').innerHTML = `
       <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px">
@@ -2322,7 +2859,8 @@ function renderCore(){
       </div>`;
     return;
   }
-  applyBrand(state.route==='settings' && brandDraft ? brandDraft : (state.settings && state.settings.brand));
+  applyBrand(!Auth.isSignedIn() && publicClub && publicClub.page && publicClub.page.brand ? publicClub.page.brand : (state.route==='settings' && brandDraft ? brandDraft : (state.settings && state.settings.brand)));
+  if(state.route!=='customize') custDraft = {};
   if(state.route!=='settings') brandDraft = null;
   if(state.route!=='settings'){ rulesDraft = null; rolesDraft = null; }
   if(Store.isCloud()){
@@ -2402,8 +2940,9 @@ function renderSearchResultsInline(){
 
 function renderView(route){
   switch(route){
-    case 'summary': return viewSummary();
-    case 'entry': return viewEntry();
+    case 'summary': return homeIntroHtml() + viewSummary();
+    case 'entry': return viewEntry() + customFeeCardHtml();
+    case 'customize': return viewCustomize();
     case 'sheet': return viewSheet();
     case 'months': return viewMonths();
     case 'members': return viewMembers();
@@ -2423,7 +2962,8 @@ function renderView(route){
 function wireViewEvents(route){
   switch(route){
     case 'summary': wireSummary(); break;
-    case 'entry': wireEntry(); break;
+    case 'entry': wireEntry(); wireFeeCard(); break;
+    case 'customize': wireCustomize(); break;
     case 'sheet': wireSheet(); break;
     case 'months': wireMonths(); break;
     case 'members': wireMembers(); break;
@@ -3014,6 +3554,7 @@ function viewMembers(){
         <div><label>Fixed contribution (R) <span class="hint">0 = B2S-only</span></label>
           <input type="number" id="mFixed" min="0" step="1" value="1000"></div>
       </div>
+      ${customOf().fields.length ? `<div class="grid g3" style="margin-top:10px">${customFieldsFormHtml({})}</div>` : ''}
       <div class="btnrow" style="margin-top:12px">
         <button class="btn" id="saveMemberBtn">${icon('plus',14)} Save member</button>
         <button class="btn secondary" id="cancelAddMemberBtn">Cancel</button>
@@ -3032,7 +3573,7 @@ function viewMembers(){
             <div class="member-avatar${m.resigned?' inactive':''}">${escapeHtml(initials)}</div>
             <div class="member-info">
               <div class="mname">${escapeHtml(m.surname)}, ${escapeHtml(m.name)}</div>
-              <div class="msub">Fixed contribution: ${fmtR(m.fixed)}</div>
+              <div class="msub">Fixed contribution: ${fmtR(m.fixed)}${memberExtraLine(m)}</div>
             </div>
             <div class="member-pills">${typePill}${statusPill?' '+statusPill:''}${oopPill?' '+oopPill:''}</div>
             ${can('members') ? `<div class="member-actions">
@@ -3324,10 +3865,10 @@ function wireMembers(){
         return;
       }
       if(pastNewMemberDeadline() && !await confirmModal('New members are closed', newMemberClosedMsg(), 'Add anyway', true)) return;
-      const member = {id: uid('m'), surname:sur, name:nam, full, fixed};
+      const member = {id: uid('m'), surname:sur, name:nam, full, fixed, extra: readCustomFields(document.getElementById('addMemberForm'))};
       state.members.push(member);
       Store.persist();
-      await Store.syncTable('mk_members', [member], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
+      await Store.syncTable('mk_members', [member], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
       toast(full + ' added.');
       render();
     };
@@ -3408,7 +3949,7 @@ function wireMembers(){
       }
       if(added.length){
         Store.persist();
-        await Store.syncTable('mk_members', added, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
+        await Store.syncTable('mk_members', added, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
       }
       toast(`${added.length} member${added.length===1?'':'s'} added${skipped.length?`, ${skipped.length} skipped`:''}.`, skipped.length && !added.length);
       render();
@@ -3436,7 +3977,7 @@ function wireMembers(){
     if(oopBtn) oopBtn.onclick = async () => {
       selected.outOfProvince = !selected.outOfProvince;
       Store.persist();
-      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
+      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
       toast(selected.full + (selected.outOfProvince ? ' marked as out-of-province (exempt from attendance penalties).' : ' marked as in-province.'));
       render();
     };
@@ -3474,7 +4015,7 @@ function wireMembers(){
         if(last){ last.returnedDate = todayISO(); }
         Store.persist();
         if(last) await Store.syncTable('mk_resignations', [last], r => ({id:r.id, date:r.date, data: JSON.stringify(r)}));
-        await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
+        await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
         back.remove();
         toast(selected.full + ' is active again.');
         render();
@@ -3541,7 +4082,7 @@ function wireMembers(){
       selected.fixed = newFixed;
       Store.persist();
       await Store.syncTable('mk_datalog', newRows, dlToDb);
-      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
+      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
 
       memberDowngradeOpen = false;
       toast(`${selected.full} downgraded to R${newFixed}/month.`);
@@ -3591,7 +4132,7 @@ function wireMembers(){
       Store.persist();
       if(clearingRows.length) await Store.syncTable('mk_datalog', clearingRows, dlToDb);
       await Store.syncTable('mk_resignations', [entry], r => ({id:r.id, date:r.date, data: JSON.stringify(r)}));
-      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
+      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
 
       memberResignOpen = false;
       toast('Resignation settlement recorded — they no longer appear in Main Sheet, Yearly Contributions, or Monthly Report.');
@@ -3614,6 +4155,7 @@ function openRenameModal(memberId){
       <div><label>Surname</label><input type="text" id="rSur" value="${escapeHtml(member.surname)}"></div>
       <div><label>First name</label><input type="text" id="rNam" value="${escapeHtml(member.name)}"></div>
     </div>
+    ${customOf().fields.length ? `<div id="rExtra" class="grid g2" style="margin-bottom:12px">${customFieldsFormHtml(member.extra)}</div>` : ''}
 
     <div style="font-weight:600;font-size:13px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em">Contribution &amp; type</div>
     <div class="grid g2" style="margin-bottom:4px">
@@ -3674,6 +4216,7 @@ function openRenameModal(memberId){
     const oldFull = member.full;
     const newFull = newSur + ', ' + newNam;
     member.surname = newSur; member.name = newNam; member.fixed = newFixed; member.full = newFull;
+    member.extra = readCustomFields(back.querySelector('#rExtra'), member.extra);
     member.resigned = newResigned;
     if(newResigned && !member.resignedDate) member.resignedDate = todayISO();
     if(!newResigned) member.resignedDate = null;
@@ -3683,7 +4226,7 @@ function openRenameModal(memberId){
       if(state.selectedMemberFull===oldFull) state.selectedMemberFull = newFull;
     }
     Store.persist();
-    await Store.syncTable('mk_members', [member], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
+    await Store.syncTable('mk_members', [member], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
     if(oldFull !== newFull) await Store.syncTable('mk_datalog', state.datalog.filter(d=>d.name===newFull), dlToDb);
     back.remove();
     toast('Saved.');
@@ -4490,7 +5033,7 @@ function viewNewYear(){
     <p class="sub">Two more things that feed into everyone's year-end allocation, split evenly across all active members. Set them here so they're front-and-center at distribution time, not buried in Settings.</p>
     <div class="grid g3">
       <div><label>Bank interest earned this year (R)</label><input type="number" id="yeBankInterest" value="${s.bankInterest||0}"></div>
-      <div><label>Operational reserve (R) <span class="hint">set aside for next year's operations — not shared with members</span></label><input type="number" id="yeBankReserve" value="${s.bankReserve||0}"></div>
+      <div><label>Executive Funds (R) <span class="hint">taken from the bank interest for the executive members, moved to a separate account — not shared with members</span></label><input type="number" id="yeBankReserve" value="${s.bankReserve||0}"></div>
       <div><label>Function fund cost (R) <span class="hint">deducted from the penalty pool before splitting</span></label><input type="number" id="yeFunctionFundCost" value="${s.functionFundCost||0}"></div>
       <div><label>Apply penalty share this year?</label>
         <select id="yeApplyPenaltyShare"><option value="YES" ${s.applyPenaltyShare==='YES'?'selected':''}>Yes</option><option value="NO" ${s.applyPenaltyShare!=='YES'?'selected':''}>No</option></select></div>
@@ -4503,19 +5046,44 @@ function viewNewYear(){
         <tr><td>From resigned members (penalties, ${clubPct()}% share, ${clubKeepPct()}%)</td><td class="num">${fmtR(pb.fromResigned)}</td></tr>
         <tr><td>Kept from deleted members</td><td class="num">${fmtR(pb.fromDeleted)}</td></tr>
         <tr style="font-weight:700"><td>Total penalties paid</td><td class="num">${fmtR(pb.total)}</td></tr>
-        <tr><td>Less function fund cost</td><td class="num">${pb.fund?'− '+fmtR(pb.fund):fmtR(0)}</td></tr>
+        <tr><td>Less function fund cost${opCostDeduction().pen?' and operating costs ('+fmtR(opCostDeduction().pen)+')':''}</td><td class="num">${pb.fund?'− '+fmtR(pb.fund):fmtR(0)}</td></tr>
         <tr style="font-weight:700"><td>Shared between ${pb.n} active member${pb.n===1?'':'s'}</td><td class="num">${fmtR(pb.net)} (${fmtR(pb.perMember)} each)</td></tr>
       </tbody></table></div>`; })()}
     <div class="grid g3" style="margin-top:14px">
       <div class="kpi"><div class="v">${fmtR(Number(s.bankInterest)||0)}</div><div class="l">Total bank interest earned</div></div>
-      <div class="kpi"><div class="v">${fmtR(Number(s.bankReserve||0)||0)}</div><div class="l">Less: operational reserve (moved to ops account)</div></div>
-      <div class="kpi"><div class="v">${fmtR(Math.max((Number(s.bankInterest)||0)-(Number(s.bankReserve||0)||0),0))}</div><div class="l">Distributable bank interest</div></div>
+      <div class="kpi"><div class="v">${fmtR(Number(s.bankReserve||0)||0)}</div><div class="l">Less: Executive Funds (moved to a separate account)</div></div>
+      <div class="kpi"><div class="v">${fmtR(Math.max((Number(s.bankInterest)||0)-(Number(s.bankReserve||0)||0)-opCostDeduction().bank,0))}</div><div class="l">Distributable bank interest${opCostDeduction().bank?' (after operating costs)':''}</div></div>
       <div class="kpi"><div class="v">${fmtR(bankInterestPerActiveMember())}</div><div class="l">Bank interest, per active member</div></div>
       <div class="kpi"><div class="v">${fmtR(s.applyPenaltyShare==='YES' ? penaltySharePerActiveMember() : 0)}</div><div class="l">Penalty pool, per active member${s.applyPenaltyShare==='YES'?'':' (currently off)'}</div></div>
       <div class="kpi"><div class="v">${fmtR(state.datalog.reduce((s2,d)=>s2+(Number(d.pena)||0),0))}</div><div class="l">Total penalties paid this year (before fund cost)</div></div>
     </div>
     <div class="btnrow" style="margin-top:14px"><button class="btn secondary" id="saveYeSettingsBtn">Save</button></div>
   </div>
+
+  ${(()=>{ const oc = operatingCostsRecorded(); const od = Number(s.opCostsDeduct)||0; return `
+  <div class="card">
+    <h2><span class="dot"></span>3b. Operating costs</h2>
+    <p class="sub">Petrol, misc, meeting venue and chair hire are recorded all year in the Audit tab. They are not deducted during the year. When you close, choose here whether they come off the penalty pool or the bank interest.${oc.loaded?'':' <i>Loading the bank visits&hellip;</i>'}</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Recorded this financial year</th><th class="num">Amount</th></tr></thead>
+      <tbody>
+        <tr><td>Petrol (bank visits)</td><td class="num">${fmtR(oc.petrol)}</td></tr>
+        <tr><td>Misc (bank visits)</td><td class="num">${fmtR(oc.misc)}</td></tr>
+        <tr><td>Venue (meetings)</td><td class="num">${fmtR(oc.venue)}</td></tr>
+        <tr><td>Chair hire (meetings)</td><td class="num">${fmtR(oc.chairs)}</td></tr>
+        <tr style="font-weight:700"><td>Total operating costs</td><td class="num">${fmtR(oc.total)}</td></tr>
+      </tbody></table></div>
+    <div class="grid g3" style="margin-top:14px">
+      <div><label>Deduct operating costs from</label>
+        <select id="yeOpFrom">
+          <option value="" ${!s.opCostsFrom?'selected':''}>Not deducted (decide later)</option>
+          <option value="penalties" ${s.opCostsFrom==='penalties'?'selected':''}>The penalty pool</option>
+          <option value="bank" ${s.opCostsFrom==='bank'?'selected':''}>The bank interest</option>
+        </select></div>
+      <div><label>Amount to deduct (R) <span class="hint">type the recorded total, or any other amount</span></label><input type="number" id="yeOpAmount" value="${od}" min="0"></div>
+      <div style="display:flex;align-items:flex-end;gap:8px"><button class="btn secondary" id="yeOpUseTotal">Use recorded total</button><button class="btn" id="yeOpSave">Save</button></div>
+    </div>
+  </div>`; })()}
 
   <div class="card">
     <h2><span class="dot"></span>4. Year-end distribution</h2>
@@ -4654,6 +5222,19 @@ function wireNewYear(){
       toast(`${yr} data deleted from DataLog.`); render();
     };
   });
+
+  if(bankTripsCache === null && Store.isCloud()) loadBankAuditData().then(render);
+  const opTotalBtn = document.getElementById('yeOpUseTotal');
+  if(opTotalBtn) opTotalBtn.onclick = () => { document.getElementById('yeOpAmount').value = operatingCostsRecorded().total; };
+  const opSaveBtn = document.getElementById('yeOpSave');
+  if(opSaveBtn) opSaveBtn.onclick = async () => {
+    state.settings.opCostsFrom = document.getElementById('yeOpFrom').value;
+    state.settings.opCostsDeduct = Math.max(Number(document.getElementById('yeOpAmount').value) || 0, 0);
+    Store.persist();
+    await Store.syncTable('mk_settings', [{id:settingsId()}], () => ({id:settingsId(), data: JSON.stringify(state.settings)}));
+    toast('Operating costs saved.');
+    render();
+  };
 
   const saveYeBtn = document.getElementById('saveYeSettingsBtn');
   if(saveYeBtn) saveYeBtn.onclick = async () => {
@@ -5037,8 +5618,9 @@ function wireNewYear(){
     state.settings.monthsElapsed = 1;
     // Reset year-specific figures so they don't carry into the new year accidentally
     state.settings.bankInterest = 0;
-    // the operational reserve is a standing amount: it carries into the new year until the club changes it
+    // the Executive Funds amount is a standing amount: it carries into the new year until the club changes it
     state.settings.functionFundCost = 0;
+    state.settings.opCostsFrom = ''; state.settings.opCostsDeduct = 0;
     state.settings.applyPenaltyShare = 'NO';
     if(resetFixed) state.members.forEach(m => m.fixed = 0);
 
@@ -5049,7 +5631,7 @@ function wireNewYear(){
     // NOTE: we intentionally do NOT delete old year rows from mk_datalog — they remain visible
     // in the "Previous year data" section and can be deleted manually there when no longer needed.
     await Store.syncTable('mk_settings', [{id:settingsId()}], () => ({id:settingsId(), data: JSON.stringify(state.settings)}));
-    if(resetFixed) await Store.syncTable('mk_members', state.members, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince}));
+    if(resetFixed) await Store.syncTable('mk_members', state.members, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
 
     toast(`${newYear} started. ${archive.datalog.length} rows archived. Previous year data is kept read-only — delete it from the "Previous year data" section when ready.`);
     setRoute('sheet');
@@ -5610,16 +6192,21 @@ function openClubBillingModal(c){
 }
 
 function authShellWrap(inner){
+  const pc = (!Auth.isSignedIn() && publicClub) ? publicClub : null;       // the club's own sign-in page (?club=link-name)
+  const pg = pc ? (pc.page || {}) : {};
+  const shownName = pc ? (pg.title || pc.name) : ((state.settings&&state.settings.clubName)||'Your Club');
+  const shownLogo = pc ? (pg.logo || defaultLogoUri(brandPalette((pg.brand||{}).primary || '#1b5e3f').light.accent)) : clubLogoUri();
   return `
   <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px">
     <div style="width:100%;max-width:420px">
       <div style="display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:22px">
-        <div class="brand-badge"><img src="${clubLogoUri()}" alt="Club logo"></div>
+        <div class="brand-badge"><img src="${shownLogo}" alt="Club logo"></div>
         <div>
-          <h1 style="margin:0;font-size:18px;font-style:italic">${escapeHtml((state.settings&&state.settings.clubName)||'Your Club')}</h1>
+          <h1 style="margin:0;font-size:18px;font-style:italic">${escapeHtml(shownName)}</h1>
           <p style="margin:0;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Financial Input Dashboard</p>
         </div>
       </div>
+      ${pg.welcome ? `<p style="text-align:center;margin:-6px 0 16px;white-space:pre-wrap;font-size:14px">${escapeHtml(pg.welcome)}</p>` : ''}
       ${inner}
       ${otherClubsCardHtml()}
     </div>
