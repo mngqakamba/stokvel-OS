@@ -12,6 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="Stokvel Manager">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap">
 <style>
   :root{
     --bg:#eef7f0; --panel:#ffffff; --panel-2:#f4faf5; --stripe:#f2faf4; --line:#e3eee6; --text:#132a1d; --muted:#5f7669;
@@ -290,6 +292,148 @@
     tbody tr:nth-child(even){background:#eef6f0 !important}
     .tot-row td{background:#e3eee6 !important}
   }
+
+  /* =====================================================================
+     DESIGN PASS — "cashbook" look.
+     The club's base colour becomes a deep masthead; the active page tab
+     is a ledger index tab that opens into the page. Tables follow
+     bookkeeping rules (hairlines, dark header rule, double rule under
+     totals). One bold element (the masthead); everything else is quiet.
+     ===================================================================== */
+  :root{
+    --mast:#123f2b; --mast-text:#ffffff; --mast-muted:rgba(255,255,255,.72); --mast-line:rgba(255,255,255,.18); --mast-soft:rgba(255,255,255,.1);
+    --font-display:"Bricolage Grotesque","Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --gutter:max(28px, calc(50% - 672px));
+  }
+  body{overflow-x:clip;font-size:14px;line-height:1.45;font-feature-settings:"tnum" 1,"lnum" 1}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .topbar :focus-visible,#app > .navcard :focus-visible{outline-color:#fff}
+
+  /* Masthead */
+  .topbar{max-width:none;margin:0;padding:20px var(--gutter) 18px;background:var(--mast);color:var(--mast-text);gap:18px}
+  .brand{gap:16px}
+  .brand-badge{height:60px;padding:6px 8px;background:#fff;border-radius:calc(var(--radius-sm) + 3px);box-shadow:0 0 0 1px var(--mast-line)}
+  .brand-badge img{max-width:140px;border-radius:calc(var(--radius-sm) - 2px)}
+  .brand-text h1{font-family:var(--font-display);font-size:28px;line-height:1.05;font-weight:700;font-style:normal;letter-spacing:-.025em;color:var(--mast-text)}
+  .brand-text p{margin:4px 0 0;font-size:12.5px;text-transform:none;letter-spacing:0;color:var(--mast-muted)}
+  .topbar .searchbox input{background:var(--mast-soft);border:1px solid var(--mast-line);color:var(--mast-text);border-radius:var(--radius-sm)}
+  .topbar .searchbox input{padding-left:38px}
+  .topbar .searchbox input::placeholder{color:var(--mast-muted)}
+  .topbar .searchbox svg{opacity:.8;color:var(--mast-text)}
+  .topbar > span{color:var(--mast-muted) !important}
+  .topbar .pill.green{background:var(--mast-soft);color:var(--mast-text)}
+  .topbar .icon-btn{width:38px;height:38px;color:var(--mast-text);background:transparent;border:1px solid var(--mast-line);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center}
+  .topbar .icon-btn:hover{background:var(--mast-soft);color:var(--mast-text)}
+
+  /* Navigation sits on the masthead; the active tab opens into the page */
+  #app > .navcard{width:100%;max-width:none;margin:0;border-radius:0;box-shadow:none;background:var(--mast);padding:0 var(--gutter);top:0}
+  .navrow{display:flex;align-items:flex-end;gap:16px}
+  .navctl select.yearsel{width:auto}
+  .navctl{display:flex;gap:10px;align-items:center;padding-bottom:9px;flex-shrink:0}
+  #app > .navcard .navtabs{flex:1;min-width:0;padding:0;gap:2px;align-items:flex-end;scrollbar-width:none}
+  #app > .navcard .navtabs::-webkit-scrollbar{display:none}
+  #app > .navcard .navtab{color:var(--mast-muted);padding:12px 16px 13px;border-radius:var(--radius-sm) var(--radius-sm) 0 0;font-weight:600}
+  #app > .navcard .navtab:hover{background:var(--mast-soft);color:var(--mast-text)}
+  #app > .navcard .navtab.active{background:var(--bg);color:var(--text)}
+  #app > .navcard .navtab.active svg{color:var(--accent);opacity:1}
+  #app > .navcard .menubtn{background:var(--mast-soft);border-color:var(--mast-line);color:var(--mast-text);border-radius:var(--radius-sm)}
+  #app > .navcard .menubtn:hover{background:rgba(255,255,255,.18)}
+  #app > .navcard .menubtn.active{background:var(--bg);border-color:var(--bg);color:var(--text)}
+  #app > .navcard select.yearsel{background:var(--mast-soft);border:1px solid var(--mast-line);color:var(--mast-text);border-radius:var(--radius-sm);font-weight:600}
+  #app > .navcard select.yearsel option{color:#111;background:#fff}
+  #app > .navcard .menupanel{right:var(--gutter);top:calc(100% + 6px);border-radius:var(--radius)}
+  .menugroup{text-transform:none;letter-spacing:0;font-size:12px}
+  .navtabs .navtab{transition:background .15s ease,color .15s ease}
+  main > .navcard .navtab.active, .card .navtab.active{background:var(--accent);color:#fff}
+
+  .syncbar{max-width:1400px;padding:12px 28px 0}
+  .syncbar a{color:var(--accent) !important}
+  .ticker{background:transparent;border:none;border-bottom:1px solid var(--line);border-radius:0;padding:10px 4px;margin:8px auto 18px}
+  .ticker .sep{display:inline-block;width:1px;height:12px;background:var(--line);margin:0 14px;vertical-align:middle;font-size:0;opacity:1}
+  main{padding-top:0}
+
+  /* Cards: hairline, not shadow. Corner radius comes from the club's choice. */
+  .card{box-shadow:none;border:1px solid var(--line);border-radius:var(--radius);padding:24px 26px}
+  .card h2{font-family:var(--font-display);font-size:18px;font-weight:650;letter-spacing:-.012em;margin-bottom:6px}
+  .card h2 .dot{display:none}
+  .card .sub{font-size:13px;line-height:1.5}
+  .modal{border-radius:var(--radius)}
+  .btn,.menubtn,input[type=text],input[type=number],input[type=date],input[type=password],select,textarea{border-radius:var(--radius-sm)}
+  .btn{font-weight:650}
+  label{font-weight:600}
+
+  /* Figures */
+  .kpi{background:transparent;border-radius:0;padding:2px 22px;border-left:1px solid var(--line)}
+  .grid > .kpi:first-child{border-left:none;padding-left:0}
+  .kpi .v{font-family:var(--font-display);font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+  .kpi .l{font-size:12.5px;margin-top:4px}
+  .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px 48px;align-items:center}
+  .hero-l{font-size:13.5px;color:var(--muted)}
+  .hero-v{font-family:var(--font-display);font-size:clamp(40px,6.4vw,68px);font-weight:700;letter-spacing:-.04em;line-height:1;margin:8px 0 10px}
+  .hero-s{font-size:13px;color:var(--muted);line-height:1.5}
+  .hero-s b{color:var(--text);font-weight:650}
+  .hero-kpis{display:grid;grid-template-columns:1fr 1fr;gap:0}
+  .hero-kpis .kpi{padding:14px 0 14px 22px;border-left:1px solid var(--line);border-top:none}
+  .hero-kpis .kpi:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .hero-kpis .kpi:nth-child(odd){border-left:none;padding-left:0;padding-right:22px}
+
+  /* Ledger tables */
+  table{font-size:13.5px}
+  th{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:650;color:var(--muted);border-bottom:1px solid var(--text);padding:10px 12px}
+  td{border-bottom:1px solid var(--line)}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:nth-child(even){background:transparent}
+  table.freeze tbody tr:nth-child(even) td:nth-child(1), table.freeze tbody tr:nth-child(even) td:nth-child(2){background:var(--panel)}
+  .tot-row td{background:transparent !important;border-top:1px solid var(--text) !important;border-bottom:1px solid var(--text) !important;font-weight:750}
+  tbody tr.tot-row:last-child td{border-bottom:3px double var(--text) !important}
+  tbody tr:hover{background:var(--accent-light)}
+  .tablewrap{border-radius:0}
+  .pill{font-weight:650}
+
+  .member-row:nth-child(even),.att-row:nth-child(even){background:transparent}
+  .member-avatar{background:var(--accent);font-family:var(--font-display)}
+  .loan-card{background:var(--panel);border-radius:var(--radius)}
+  .loan-card:hover{box-shadow:none;border-color:var(--accent)}
+  .loan-card-name{font-family:var(--font-display);font-size:18px;font-weight:650}
+  .loan-stat{background:transparent;border:1px solid var(--line);border-radius:var(--radius-sm)}
+  .loan-stat .ls-val{font-family:var(--font-display)}
+
+  /* Sign-in page */
+  .authpage{min-height:100vh;background:var(--bg)}
+  .authmast{background:var(--mast);color:var(--mast-text);padding:clamp(36px,9vh,84px) 20px clamp(64px,12vh,110px)}
+  .authmast-in{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+  .authmast .brand-badge{align-self:flex-start;height:72px}
+  .authmast h1{margin:0;font-family:var(--font-display);font-size:clamp(30px,6vw,40px);line-height:1.05;font-weight:700;letter-spacing:-.03em;color:var(--mast-text)}
+  .authmast p{margin:0;font-size:15px;line-height:1.5;color:var(--mast-muted);white-space:pre-wrap}
+  .authbody{max-width:420px;margin:-52px auto 0;padding:0 20px 48px}
+  .authbody .card{box-shadow:0 12px 36px rgba(0,0,0,.12)}
+
+  /* Base-colour picker (Settings) */
+  .swatch{display:inline-flex;align-items:center;gap:8px}
+  .swatch i{width:16px;height:16px;border-radius:4px;display:inline-block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+
+  @media(max-width:820px){
+    .hero{grid-template-columns:1fr}
+    .kpi{border-left:none;border-top:1px solid var(--line);padding:12px 0}
+    .grid > .kpi:first-child{border-top:none}
+    .hero-kpis .kpi{border-top:none}
+  }
+  @media(max-width:640px){
+    :root{--gutter:14px}
+    .topbar{padding:14px var(--gutter) 12px;gap:10px}
+    .brand-badge{height:48px}
+    .brand-text h1{font-size:21px}
+    .brand-text p{display:none}
+    .navrow{flex-wrap:wrap;gap:0}
+    .navctl{order:-1;width:100%;justify-content:flex-end;padding:2px 0 8px}
+    #app > .navcard .navtabs{flex:0 0 100%}
+    .syncbar{padding:10px 14px 0}
+    .card{padding:18px 16px}
+    .kpi .v{font-size:26px}
+    .hero-v{font-size:42px}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+  @media print{.authmast{display:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 </head>
@@ -578,12 +722,24 @@ const BRAND_THEMES = [
   { id:'slate',  name:'Slate',   primary:'#37474f' },
 ];
 const BRAND_FONTS = {
-  modern:  { name:'Modern',  css:'-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' },
+  modern:  { name:'Modern',  css:'"Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+             disp:'"Bricolage Grotesque", "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' },
   classic: { name:'Classic', css:'Georgia, "Times New Roman", serif' },
   friendly:{ name:'Friendly',css:'"Trebuchet MS", "Segoe UI", Verdana, system-ui, sans-serif' },
 };
 const BRAND_CORNERS = { round:{name:'Rounded', r:14, rs:9}, soft:{name:'Soft', r:8, rs:5}, sharp:{name:'Sharp', r:3, rs:2} };
-const DEFAULT_BRAND = { theme:'forest', primary:'#1b5e3f', font:'modern', corners:'round', logo:'' };
+const BRAND_BASES = [
+  { id:'',        name:'Match theme', hex:'' },
+  { id:'sky',     name:'Blue',        hex:'#1565c0' },
+  { id:'navy',    name:'Navy',        hex:'#1a2f5a' },
+  { id:'forest',  name:'Green',       hex:'#1b5e3f' },
+  { id:'teal',    name:'Teal',        hex:'#00796b' },
+  { id:'plum',    name:'Plum',        hex:'#5b2d6e' },
+  { id:'wine',    name:'Wine',        hex:'#7a1f3d' },
+  { id:'bronze',  name:'Bronze',      hex:'#8a6212' },
+  { id:'charcoal',name:'Charcoal',    hex:'#2f3640' },
+];
+const DEFAULT_BRAND = { theme:'forest', primary:'#1b5e3f', base:'', tone:'soft', font:'modern', corners:'round', logo:'' };
 
 function hexToHsl(hex){
   let h = String(hex||'').replace('#',''); if(h.length===3) h = h.split('').map(c=>c+c).join('');
@@ -596,28 +752,36 @@ function hexToHsl(hex){
 }
 function hsl(h,s,l){ return `hsl(${Math.round(h)},${Math.round(Math.max(0,Math.min(100,s)))}%,${Math.round(Math.max(0,Math.min(100,l)))}%)`; }
 // Keeps the accent readable with white text (light mode) or on a dark panel (dark mode).
-function brandPalette(primary){
-  const {h,s,l} = hexToHsl(primary);
-  const sat = Math.max(25, Math.min(s, 80));
+function brandPalette(primary, base, tone){
+  const A = hexToHsl(primary), h = A.h;
+  const hasBase = /^#[0-9a-fA-F]{6}$/.test(String(base||''));
+  const B = hasBase ? hexToHsl(base) : A, bh = B.h;
+  const sat = Math.max(25, Math.min(A.s, 80));
+  const bs = Math.max(22, Math.min(B.s, 85));       // the base colour's own strength
+  const rich = tone === 'rich';
   const rgbOf = (hh,ss,ll) => { hh/=360; ss/=100; ll/=100; const f=n=>{const k=(n+hh*12)%12,aa=ss*Math.min(ll,1-ll);return ll-aa*Math.max(-1,Math.min(k-3,9-k,1));}; return [f(0),f(8),f(4)]; };
   const lumOf = c => { const t=c.map(v=>v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)); return 0.2126*t[0]+0.7152*t[1]+0.0722*t[2]; };
   const ratio = (c1,c2) => { const x=lumOf(c1), y=lumOf(c2); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); };
-  let accL = Math.min(l, 36); while(accL>8 && ratio(rgbOf(h,sat,accL),[1,1,1]) < 4.8) accL -= 1;
-  const darkBg = rgbOf(h,sat*0.28,11);
-  let accD = Math.max(l, 50); while(accD<92 && ratio(rgbOf(h,sat*0.85,accD),darkBg) < 5) accD += 1;
+  let accL = Math.min(A.l, 36); while(accL>8 && ratio(rgbOf(h,sat,accL),[1,1,1]) < 4.8) accL -= 1;
+  const darkBg = rgbOf(bh,bs*0.28,11);
+  let accD = Math.max(A.l, 50); while(accD<92 && ratio(rgbOf(h,sat*0.85,accD),darkBg) < 5) accD += 1;
+  // the masthead: always deep enough for white text
+  let mastL = 24; while(mastL>10 && ratio(rgbOf(bh,Math.min(bs,75),mastL),[1,1,1]) < 8) mastL -= 1;
   return {
-    light:{ bg:hsl(h,sat*0.45,95), panel:'#ffffff', panel2:hsl(h,sat*0.45,97), stripe:hsl(h,sat*0.45,96), line:hsl(h,sat*0.3,90),
-            text:hsl(h,35,12), muted:hsl(h,10,40), accent:hsl(h,sat,accL), accentDark:hsl(h,sat,Math.max(10,accL-8)), accentLight:hsl(h,sat*0.6,92) },
-    dark:{  bg:hsl(h,sat*0.3,8), panel:hsl(h,sat*0.28,11), panel2:hsl(h,sat*0.28,14), stripe:hsl(h,sat*0.28,12.5), line:hsl(h,sat*0.25,20),
-            text:hsl(h,25,92), muted:hsl(h,10,62), accent:hsl(h,sat*0.85,accD), accentDark:hsl(h,sat*0.85,Math.max(30,accD-12)), accentLight:hsl(h,sat*0.4,18) }
+    light:{ bg:hsl(bh,bs*(rich?0.6:0.45),rich?90:95), panel:'#ffffff', panel2:hsl(bh,bs*0.45,rich?95:97), stripe:hsl(bh,bs*0.35,98), line:hsl(bh,bs*(rich?0.4:0.3),rich?81:90),
+            text:hsl(bh,35,12), muted:hsl(bh,10,38), accent:hsl(h,sat,accL), accentDark:hsl(h,sat,Math.max(10,accL-8)), accentLight:hsl(h,sat*0.6,rich?88:92),
+            mast:hsl(bh,Math.min(bs,75),mastL) },
+    dark:{  bg:hsl(bh,bs*0.3,8), panel:hsl(bh,bs*0.28,11), panel2:hsl(bh,bs*0.28,14), stripe:hsl(bh,bs*0.28,12.5), line:hsl(bh,bs*0.25,20),
+            text:hsl(bh,25,92), muted:hsl(bh,10,62), accent:hsl(h,sat*0.85,accD), accentDark:hsl(h,sat*0.85,Math.max(30,accD-12)), accentLight:hsl(h,sat*0.4,18),
+            mast:hsl(bh,bs*0.32,5) }
   };
 }
 function brandOf(b){ return Object.assign({}, DEFAULT_BRAND, b||{}); }
 function brandCss(b){
   b = brandOf(b);
-  const P = brandPalette(b.primary), f = (BRAND_FONTS[b.font]||BRAND_FONTS.modern).css, c = BRAND_CORNERS[b.corners]||BRAND_CORNERS.round;
-  const vars = (v) => `--bg:${v.bg};--panel:${v.panel};--panel-2:${v.panel2};--stripe:${v.stripe};--line:${v.line};--text:${v.text};--muted:${v.muted};--accent:${v.accent};--accent-dark:${v.accentDark};--accent-light:${v.accentLight};`;
-  return `:root{${vars(P.light)}--font:${f};--radius:${c.r}px;--radius-sm:${c.rs}px}\n[data-theme="dark"]{${vars(P.dark)}}`;
+  const P = brandPalette(b.primary, b.base, b.tone), F = (BRAND_FONTS[b.font]||BRAND_FONTS.modern), f = F.css, fd = F.disp || F.css, c = BRAND_CORNERS[b.corners]||BRAND_CORNERS.round;
+  const vars = (v) => `--bg:${v.bg};--panel:${v.panel};--panel-2:${v.panel2};--stripe:${v.stripe};--line:${v.line};--text:${v.text};--muted:${v.muted};--accent:${v.accent};--accent-dark:${v.accentDark};--accent-light:${v.accentLight};--mast:${v.mast};`;
+  return `:root{${vars(P.light)}--font:${f};--font-display:${fd};--radius:${c.r}px;--radius-sm:${c.rs}px}\n[data-theme="dark"]{${vars(P.dark)}}`;
 }
 function brandInitials(){
   const nm = (state.settings && (state.settings.clubShort || state.settings.clubName)) || 'Club';
@@ -638,7 +802,7 @@ function applyBrand(b){
     if(!el){ el = document.createElement('style'); el.id = 'brandStyle'; document.head.appendChild(el); }
     el.textContent = brandCss(b);
     const tc = document.querySelector && document.querySelector('meta[name="theme-color"]');
-    if(tc) tc.content = brandPalette(brandOf(b).primary).light.accent.replace(/^hsl\((\d+),(\d+)%,(\d+)%\)$/, 'hsl($1,$2%,$3%)');
+    if(tc) { const bb = brandOf(b); tc.content = brandPalette(bb.primary, bb.base, bb.tone).light.mast; }
     const fav = document.querySelector && document.querySelector('link[rel="icon"]');
     if(fav && state.settings && state.settings.brand && state.settings.brand.logo) fav.href = state.settings.brand.logo;
   }catch(e){ /* styling must never break the app */ }
@@ -687,6 +851,16 @@ function brandCardHtml(){
       <label class="btn secondary sm" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;${b.theme==='custom'?'outline:2px solid var(--accent);':''}">
         <input type="color" id="brandCustom" value="${escapeHtml(/^#[0-9a-fA-F]{6}$/.test(b.primary)?b.primary:'#1b5e3f')}" style="width:22px;height:22px;padding:0;border:none;background:none"> Custom colour</label>
     </div>
+    <label>Main colour <span class="hint">The header and page background. Pick your club's own colour, for example blue, even if the theme colour above is different.</span></label>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 10px">
+      ${BRAND_BASES.map(x => `<button type="button" class="btn secondary sm swatch" data-brandbase="${x.id}" style="${(b.base||'')===x.hex?'outline:2px solid var(--accent);':''}">
+        <i style="background:${x.hex || brandPalette(b.primary).light.mast}"></i>${x.name}</button>`).join('')}
+      <label class="btn secondary sm swatch" style="cursor:pointer;margin:0;${b.base && !BRAND_BASES.some(x=>x.hex===b.base)?'outline:2px solid var(--accent);':''}">
+        <input type="color" id="brandBaseCustom" value="${escapeHtml(/^#[0-9a-fA-F]{6}$/.test(b.base||'')?b.base:'#1565c0')}" style="width:22px;height:22px;padding:0;border:none;background:none"> Custom main colour</label>
+    </div>
+    <div class="grid g3" style="margin-bottom:14px">
+      <div><label>Background strength</label><select id="brandTone"><option value="soft" ${b.tone!=='rich'?'selected':''}>Soft tint</option><option value="rich" ${b.tone==='rich'?'selected':''}>Rich tint</option></select></div>
+    </div>
     <div class="grid g3">
       <div><label>Typeface</label><select id="brandFont">${Object.entries(BRAND_FONTS).map(([k,v])=>`<option value="${k}" ${b.font===k?'selected':''}>${v.name}</option>`).join('')}</select></div>
       <div><label>Corners</label><select id="brandCorners">${Object.entries(BRAND_CORNERS).map(([k,v])=>`<option value="${k}" ${b.corners===k?'selected':''}>${v.name}</option>`).join('')}</select></div>
@@ -714,6 +888,12 @@ function wireBrandCard(){
     const t = BRAND_THEMES.find(x => x.id === btn.dataset.brandtheme); if(!t) return;
     Object.assign(draft(), {theme:t.id, primary:t.primary}); refresh();
   });
+  document.querySelectorAll('[data-brandbase]').forEach(btn => btn.onclick = () => {
+    const x = BRAND_BASES.find(y => y.id === btn.dataset.brandbase); if(!x) return;
+    draft().base = x.hex; refresh();
+  });
+  const bc = document.getElementById('brandBaseCustom'); if(bc) bc.onchange = () => { draft().base = bc.value; refresh(); };
+  const bt = document.getElementById('brandTone'); if(bt) bt.onchange = () => { draft().tone = bt.value; refresh(); };
   const cc = document.getElementById('brandCustom');
   if(cc) cc.onchange = () => { Object.assign(draft(), {theme:'custom', primary:cc.value}); refresh(); };
   const ff = document.getElementById('brandFont'); if(ff) ff.onchange = () => { draft().font = ff.value; refresh(); };
@@ -1357,7 +1537,7 @@ function wireCustomize(){
       const title = document.getElementById('lgTitle').value.trim(), welcome = document.getElementById('lgWelcome').value.trim();
       if(slug && slug.length < 3){ toast('The link name needs at least 3 letters or numbers.', true); return; }
       const b = brandOf(state.settings.brand);
-      const page = {title, welcome, logo:b.logo || '', brand:{theme:b.theme, primary:b.primary, font:b.font, corners:b.corners}};
+      const page = {title, welcome, logo:b.logo || '', brand:{theme:b.theme, primary:b.primary, base:b.base||'', tone:b.tone||'soft', font:b.font, corners:b.corners}};
       try{
         await Store.cloudFetch('rpc/mk_set_public_page', {method:'POST', body:JSON.stringify({p_slug:slug, p_page:page})});
       }catch(e){
@@ -2744,6 +2924,23 @@ function renderShell(){
     ${Store.isCloud() ? `<button class="icon-btn" id="signOutBtn" title="Sign out">${icon('logout',17)}</button>` : ''}
   </div>
 
+  <div class="navcard">
+    <div class="navrow">
+      <div class="navtabs">
+        ${tabRoutes.map(r => `<button class="navtab ${state.route===r.id?'active':''}" data-route="${r.id}">${icon(r.icon,16)} ${r.label}</button>`).join('')}
+      </div>
+      <div class="navctl">
+        ${menuRoutes.length ? `<button class="menubtn ${menuActive?'active':''}" id="menuBtn" aria-haspopup="true" aria-expanded="false">${icon('menu',16)} ${menuActive ? escapeHtml(menuActive.label) : 'More'}</button>` : ''}
+        <select class="yearsel" id="yearSelect" aria-label="Club year">
+          <option>${escapeHtml(s.yearLabel||'')}</option>
+        </select>
+      </div>
+    </div>
+    ${menuRoutes.length ? `<div class="menupanel" id="menuPanel" hidden>
+      ${[...new Set(menuRoutes.map(r => r.menu))].map(g => `<div class="menugroup">${escapeHtml(g)}</div>${menuRoutes.filter(r => r.menu===g).map(r => `<button class="menuitem ${state.route===r.id?'active':''}" data-route="${r.id}">${icon(r.icon,16)} ${r.label}</button>`).join('')}`).join('')}
+    </div>` : ''}
+  </div>
+
   <div class="syncbar">
     <span class="statusdot on"></span>
     ${Store.isCloud() ? 'Cloud synced' : 'Saved in this browser only'}
@@ -2752,24 +2949,6 @@ function renderShell(){
   </div>
 
   ${billingBannerHtml()}
-  <div class="navcard">
-    <div class="navcard-top">
-      <span class="label">NAVIGATE</span>
-      <div style="display:flex;gap:10px;align-items:center">
-        ${menuRoutes.length ? `<button class="menubtn ${menuActive?'active':''}" id="menuBtn" aria-haspopup="true" aria-expanded="false">${icon('menu',16)} ${menuActive ? escapeHtml(menuActive.label) : 'More'}</button>` : ''}
-        <select class="yearsel" id="yearSelect">
-          <option>${escapeHtml(s.yearLabel||'')}</option>
-        </select>
-      </div>
-    </div>
-    ${menuRoutes.length ? `<div class="menupanel" id="menuPanel" hidden>
-      ${[...new Set(menuRoutes.map(r => r.menu))].map(g => `<div class="menugroup">${escapeHtml(g)}</div>${menuRoutes.filter(r => r.menu===g).map(r => `<button class="menuitem ${state.route===r.id?'active':''}" data-route="${r.id}">${icon(r.icon,16)} ${r.label}</button>`).join('')}`).join('')}
-    </div>` : ''}
-    <div class="navtabs">
-      ${tabRoutes.map(r => `<button class="navtab ${state.route===r.id?'active':''}" data-route="${r.id}">${icon(r.icon,16)} ${r.label}</button>`).join('')}
-    </div>
-  </div>
-
   <div class="ticker">
     ${[
       feat('penalties') && `<b>Late (${ordDay(dueOnTimeDay()+1)}–${ordDay(dueLateDay())} of next month)</b> = <span class="r">${fmtR(s.late)}</span>`,
@@ -5906,10 +6085,13 @@ function viewSummary(){
   const monthTier = (t) => t <= 0 ? {c:'#cfd8d3', n:'None'} : t >= maxMonth*0.75 ? {c:'#16a34a', n:'High'} : t >= maxMonth*0.4 ? {c:'#f59e0b', n:'Medium'} : {c:'#ef4444', n:'Low'};
 
   return `
-  <div class="card">
-    <h2><span class="dot"></span>${escapeHtml(s.clubName||'Your Club')} — Club Year ${escapeHtml(String(s.yearLabel||''))}</h2>
-    <p class="sub">Current period: <b>${currentMonth}</b> · Month ${s.monthsElapsed||'—'} of the club year</p>
-    <div class="grid g4">
+  <div class="card hero">
+    <div>
+      <div class="hero-l">Expected cash in bank</div>
+      <div class="hero-v">${fmtR(expectedCash)}</div>
+      <div class="hero-s">Club Year ${escapeHtml(String(s.yearLabel||''))}, now in <b>${currentMonth}</b> (month ${s.monthsElapsed||'—'}).<br>If the year ended today the payout would be <b>${fmtR(payoutLiability)}</b>.</div>
+    </div>
+    <div class="hero-kpis">
       <div class="kpi"><div class="v">${activeMembers().length}</div><div class="l">Active members</div></div>
       <div class="kpi"><div class="v">${b2sMembers().length}</div><div class="l">B2S-only members</div></div>
       <div class="kpi"><div class="v">${mrep.totals.paidCount} / ${rows.length}</div><div class="l">Paid in ${currentMonth}</div></div>
@@ -6197,16 +6379,13 @@ function authShellWrap(inner){
   const shownName = pc ? (pg.title || pc.name) : ((state.settings&&state.settings.clubName)||'Your Club');
   const shownLogo = pc ? (pg.logo || defaultLogoUri(brandPalette((pg.brand||{}).primary || '#1b5e3f').light.accent)) : clubLogoUri();
   return `
-  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px">
-    <div style="width:100%;max-width:420px">
-      <div style="display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:22px">
-        <div class="brand-badge"><img src="${shownLogo}" alt="Club logo"></div>
-        <div>
-          <h1 style="margin:0;font-size:18px;font-style:italic">${escapeHtml(shownName)}</h1>
-          <p style="margin:0;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Financial Input Dashboard</p>
-        </div>
-      </div>
-      ${pg.welcome ? `<p style="text-align:center;margin:-6px 0 16px;white-space:pre-wrap;font-size:14px">${escapeHtml(pg.welcome)}</p>` : ''}
+  <div class="authpage">
+    <div class="authmast"><div class="authmast-in">
+      <div class="brand-badge"><img src="${shownLogo}" alt="Club logo"></div>
+      <h1>${escapeHtml(shownName)}</h1>
+      ${pg.welcome ? `<p>${escapeHtml(pg.welcome)}</p>` : '<p>Sign in to see your club.</p>'}
+    </div></div>
+    <div class="authbody">
       ${inner}
       ${otherClubsCardHtml()}
     </div>
