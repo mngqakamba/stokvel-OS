@@ -382,15 +382,12 @@
   th{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:650;color:var(--muted);border-bottom:1px solid var(--text);padding:10px 12px}
   td{border-bottom:1px solid var(--line)}
   tbody tr:last-child td{border-bottom:none}
-  tbody tr:nth-child(even){background:transparent}
-  table.freeze tbody tr:nth-child(even) td:nth-child(1), table.freeze tbody tr:nth-child(even) td:nth-child(2){background:var(--panel)}
   .tot-row td{background:transparent !important;border-top:1px solid var(--text) !important;border-bottom:1px solid var(--text) !important;font-weight:750}
   tbody tr.tot-row:last-child td{border-bottom:3px double var(--text) !important}
   tbody tr:hover{background:var(--accent-light)}
   .tablewrap{border-radius:0}
   .pill{font-weight:650}
 
-  .member-row:nth-child(even),.att-row:nth-child(even){background:transparent}
   .member-avatar{background:var(--accent);font-family:var(--font-display)}
   .loan-card{background:var(--panel);border-radius:var(--radius)}
   .loan-card:hover{box-shadow:none;border-color:var(--accent)}
@@ -768,10 +765,10 @@ function brandPalette(primary, base, tone){
   // the masthead: always deep enough for white text
   let mastL = 24; while(mastL>10 && ratio(rgbOf(bh,Math.min(bs,75),mastL),[1,1,1]) < 8) mastL -= 1;
   return {
-    light:{ bg:hsl(bh,bs*(rich?0.6:0.45),rich?90:95), panel:'#ffffff', panel2:hsl(bh,bs*0.45,rich?95:97), stripe:hsl(bh,bs*0.35,98), line:hsl(bh,bs*(rich?0.4:0.3),rich?81:90),
+    light:{ bg:hsl(bh,bs*(rich?0.6:0.45),rich?90:95), panel:'#ffffff', panel2:hsl(bh,bs*0.45,rich?95:97), stripe:hsl(bh,bs*(rich?0.5:0.4),rich?93:95.5), line:hsl(bh,bs*(rich?0.4:0.3),rich?81:90),
             text:hsl(bh,35,12), muted:hsl(bh,10,38), accent:hsl(h,sat,accL), accentDark:hsl(h,sat,Math.max(10,accL-8)), accentLight:hsl(h,sat*0.6,rich?88:92),
             mast:hsl(bh,Math.min(bs,75),mastL) },
-    dark:{  bg:hsl(bh,bs*0.3,8), panel:hsl(bh,bs*0.28,11), panel2:hsl(bh,bs*0.28,14), stripe:hsl(bh,bs*0.28,12.5), line:hsl(bh,bs*0.25,20),
+    dark:{  bg:hsl(bh,bs*0.3,8), panel:hsl(bh,bs*0.28,11), panel2:hsl(bh,bs*0.28,14), stripe:hsl(bh,bs*0.28,15.5), line:hsl(bh,bs*0.25,20),
             text:hsl(bh,25,92), muted:hsl(bh,10,62), accent:hsl(h,sat*0.85,accD), accentDark:hsl(h,sat*0.85,Math.max(30,accD-12)), accentLight:hsl(h,sat*0.4,18),
             mast:hsl(bh,bs*0.32,5) }
   };
