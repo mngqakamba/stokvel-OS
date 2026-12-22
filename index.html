@@ -432,7 +432,7 @@
   @media(prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
   @media print{.authmast{display:none}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="supabase.js"></script>
 </head>
 <body>
 <div id="toasts"></div>
@@ -1721,7 +1721,7 @@ function fmtDate(d){
   if(!d) return '';
   const dt = new Date(d);
   if(isNaN(dt)) return String(d);
-  return dt.toLocaleDateString('en-ZA', {day:'2-digit', month:'short', year:'numeric'});
+  return dt.toLocaleDateString('en-ZA', {day:'2-digit', month:'long', year:'numeric'});
 }
 function todayISO(){ return new Date().toISOString().slice(0,10); }
 function escapeHtml(s){
@@ -1741,15 +1741,19 @@ const state = {
    AUTH — Supabase Auth (email + password). Roles & row access live in
    mk_profiles + the RLS policies in supabase-schema.sql, not in this file.
    --------------------------------------------------------------------- */
+// The library is served from this site (supabase.js, next to index.html). If that file is missing, these
+// pinned copies are used, and the browser refuses them unless they match the expected fingerprint (SRI).
+const SUPABASE_LIB_INTEGRITY = 'sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7';
 const SUPABASE_LIB_CDNS = [
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
-  'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js',
+  'https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js',
 ];
 
 function loadScript(src){
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
     s.src = src;
+    if(/^https:\/\//.test(src)){ s.integrity = SUPABASE_LIB_INTEGRITY; s.crossOrigin = 'anonymous'; }
     s.onload = () => resolve();
     s.onerror = () => reject(new Error('Failed to load ' + src));
     document.head.appendChild(s);
@@ -1932,6 +1936,7 @@ const Store = {
   },
 
   saveLocal(){
+    if(this.isCloud()) return;   // never keep a readable copy of members and money in the browser when signed in to the cloud
     const snap = {
       members: state.members, datalog: state.datalog, settings: state.settings,
       attMeetings: state.attMeetings, resignations: state.resignations, archives: state.archives,
@@ -1991,13 +1996,13 @@ const Store = {
         this.cloudFetch('mk_executives?select=*').catch(()=>null),
       ]);
       state.execList = Array.isArray(execRows) ? execRows.map(r => ({full:r.member_full, role:r.role_title})) : null;
-      state.members = (members||[]).map(r => ({id:r.id, surname:r.surname, name:r.name, full:r.full_name, fixed:Number(r.fixed), resigned:!!r.resigned, resignedDate:r.resigned_date||null, outOfProvince:!!r.out_of_province, extra:r.extra||{}}));
+      state.members = (members||[]).map(r => ({id:r.id, surname:r.surname, name:r.name, full:r.full_name, fixed:Number(r.fixed), resigned:!!r.resigned, resignedDate:r.resigned_date||null, outOfProvince:!!r.out_of_province, beneficiary:(r.beneficiary&&typeof r.beneficiary==='object')?r.beneficiary:null, extra:r.extra||{}}));
       state.datalog = (datalog||[]).map(r => ({
         id:r.id, date:r.date, name:r.name, month:r.month, year:r.year,
         contr:Number(r.contr), loanRep:Number(r.loan_rep), intPay:Number(r.int_pay), pena:Number(r.pena),
         b2s:Number(r.b2s), funeral:Number(r.funeral), taken:Number(r.taken), powng:Number(r.powng),
         poolChg:Number(r.pool_chg)||0, source:r.source||'manual',
-        note:r.note||'', createdBy:r.created_by||'', createdAt:r.created_at||''
+        note:r.note||'', createdBy:r.created_by||'', createdAt:r.created_at||'', proof:r.proof_path||''
       }));
       state.settings = (settingsRows && settingsRows.length) ? JSON.parse(settingsRows[0].data) : Object.assign({}, SEED.settings, {clubName: (Auth.club && Auth.club.name) || SEED.settings.clubName});
       state.attMeetings = (attMeetings||[]).map(r => ({id:r.id, date:r.date, number:r.number, notes:r.notes, venueCost:Number(r.venue_cost)||0, chairHire:Number(r.chair_hire)||0, records: JSON.parse(r.records||'[]')}));
@@ -2049,7 +2054,7 @@ const Store = {
 
   // Used by "Import backup": writes everything in state up to the cloud.
   async pushAllToCloud(){
-    await this.syncTable('mk_members', state.members, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
+    await this.syncTable('mk_members', state.members, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...benDb(m), ...memberDbExtra(m)}));
     await this.syncTable('mk_datalog', state.datalog, dlToDb);
     await this.syncTable('mk_settings', [{id:settingsId()}], () => ({id:settingsId(), data: JSON.stringify(state.settings)}));
   }
@@ -2062,7 +2067,8 @@ function dlToDb(d){
   return {id:d.id, date:d.date, name:d.name, month:d.month, year:d.year, contr:d.contr, loan_rep:d.loanRep,
     int_pay:d.intPay, pena:d.pena, b2s:d.b2s, funeral:d.funeral, taken:d.taken, powng:d.powng,
     pool_chg:d.poolChg||0, source:d.source||'manual', note:d.note||null,
-    created_by:d.createdBy||null, created_at:d.createdAt||null};
+    created_by:d.createdBy||null, created_at:d.createdAt||null,
+    ...(d.proof ? {proof_path:d.proof} : {})};   // sent only when a proof exists, so the app works before the database column is added
 }
 
 function toast(msg, isErr){
@@ -2361,9 +2367,12 @@ function monthlyReport(month){
    --------------------------------------------------------------------- */
 
 // ---- Plain-language penalty reasons -------------------------------------
+// Months are stored with short names (Dec, Jan, ...). This shows the full name on screen; stored data is unchanged.
+const MONTH_FULL = {Jan:'January',Feb:'February',Mar:'March',Apr:'April',May:'May',Jun:'June',Jul:'July',Aug:'August',Sep:'September',Oct:'October',Nov:'November',Dec:'December'};
+function ML(v){ return v ? String(v).replace(/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, m => MONTH_FULL[m]) : v; }
 function dayMonth(dateStr){
   const d = new Date(dateStr);
-  return isNaN(d) ? '' : `${d.getDate()} ${MON_SHORT[d.getMonth()]}`;
+  return isNaN(d) ? '' : `${d.getDate()} ${MONTH_FULL[MON_SHORT[d.getMonth()]]}`;
 }
 function missedTierInfo(member){
   const s = state.settings;
@@ -2374,20 +2383,20 @@ function missedTierInfo(member){
 // Specific wording for each kind of penalty
 function reasonMissedPaid(member, contr, payDate, month){
   const t = missedTierInfo(member);
-  return `${month||'the month'} contribution (${fmtR(contr)}) paid ${dayMonth(payDate)} — missed: ${fmtR(t.amount)}`;
+  return `${ML(month)||'the month'} contribution (${fmtR(contr)}) paid ${dayMonth(payDate)} — missed: ${fmtR(t.amount)}`;
 }
 function reasonLatePaid(contr, payDate, month){
-  return `${month||'the month'} contribution (${fmtR(contr)}) paid ${dayMonth(payDate)} — late: ${fmtR(state.settings.late)}`;
+  return `${ML(month)||'the month'} contribution (${fmtR(contr)}) paid ${dayMonth(payDate)} — late: ${fmtR(state.settings.late)}`;
 }
 function reasonMissedSweep(member, month, today){
   const t = missedTierInfo(member);
-  return `${month} — no contribution by ${dayMonth(today)}, missed: ${fmtR(t.amount)}`;
+  return `${ML(month)} — no contribution by ${dayMonth(today)}, missed: ${fmtR(t.amount)}`;
 }
 function reasonLateSweep(month, today){
-  return `${month} — no contribution by ${dayMonth(today)}, late: ${fmtR(state.settings.late)}`;
+  return `${ML(month)} — no contribution by ${dayMonth(today)}, late: ${fmtR(state.settings.late)}`;
 }
 function reasonInterest(month, loanBalance){
-  return `${month} interest not paid (loan: ${fmtR(loanBalance)}) — ${fmtR(state.settings.intPenalty)}`;
+  return `${ML(month)} interest not paid (loan: ${fmtR(loanBalance)}) — ${fmtR(state.settings.intPenalty)}`;
 }
 
 // ---- When is a month's contribution on time? --------------------------------
@@ -2469,7 +2478,6 @@ function computeAttendancePenalty(member, status, apology){
    --------------------------------------------------------------------- */
 const RULE_DEFAULTS = {attOne:200, attNone:300, funeralFee:300, funeralPenalty:50};
 // Month choices are per club (Settings). Defaults count from the start of the club's financial year, so they suit any calendar.
-const MONTH_FULL = {Jan:'January',Feb:'February',Mar:'March',Apr:'April',May:'May',Jun:'June',Jul:'July',Aug:'August',Sep:'September',Oct:'October',Nov:'November',Dec:'December'};
 function monthFull(m){ return MONTH_FULL[m] || m || ''; }
 function monthAfter(m){ const i = MONTHS.indexOf(m); return i < 0 ? '' : MONTHS[(i+1)%12]; }
 function settingMonth(key, fallbackIdx){ rules(); const v = state.settings[key]; return MONTHS.includes(v) ? v : MONTHS[fallbackIdx]; }
@@ -3182,7 +3190,7 @@ function memberOptions(selected, includeResigned){
     .map(m => `<option value="${escapeHtml(m.full)}" ${m.full===selected?'selected':''}>${escapeHtml(m.full)}${Number(m.fixed)===0?' (B2S)':''}</option>`).join('');
 }
 function monthOptions(selected){
-  return MONTHS.map(m => `<option value="${m}" ${m===selected?'selected':''}>${m}</option>`).join('');
+  return MONTHS.map(m => `<option value="${m}" ${m===selected?'selected':''}>${ML(m)}</option>`).join('');
 }
 
 // Live preview of what each staged row's auto-penalty + total would be, accounting
@@ -3232,7 +3240,7 @@ function entryRowsTableHtml(previewed, opts){
     <th class="num" style="color:var(--red)">Penalty Owing</th><th class="num">Total Paid</th><th>Status</th>${opts.removable?'<th></th>':''}</tr></thead>
     <tbody>
       ${previewed.map((r,i) => `<tr${r.duplicateContr?' style="background:var(--accent-light)"':''}>
-        <td>${i+1}</td><td>${escapeHtml(r.p.name)} <span class="pill gray">${r.p.month}</span></td>
+        <td>${i+1}</td><td>${escapeHtml(r.p.name)} <span class="pill gray">${escapeHtml(ML(r.p.month))}</span>${r.p.proof?` <span class="pill green" title="${escapeHtml(r.p.proof.name)}">Proof attached</span>`:''}</td>
         <td class="num">${r.p.contr?fmtR(r.p.contr):'—'}${r.duplicateContr?` ${icon('x',12)}`:''}</td><td class="num">${r.p.loanRep?fmtR(r.p.loanRep):'—'}</td>
         <td class="num">${r.p.intPay?fmtR(r.p.intPay):'—'}</td><td class="num">${r.p.pena?fmtR(r.p.pena):'—'}</td>
         <td class="num">${r.p.b2s?fmtR(r.p.b2s):'—'}</td><td class="num">${r.p.funeral?fmtR(r.p.funeral):'—'}</td>
@@ -3246,6 +3254,224 @@ function entryRowsTableHtml(previewed, opts){
   </table></div>`;
 }
 
+/* ---------------------------------------------------------------------
+   PROOF OF PAYMENT — capture attaches a photo or PDF to a payment. Files go to a PRIVATE storage
+   bucket ("proofs"); only admin, capture and auditor can open them. Photos are shrunk first.
+   --------------------------------------------------------------------- */
+const PROOF_MAX_BYTES = 5*1024*1024;
+function proofPathParts(path){ return String(path).split('/').map(encodeURIComponent).join('/'); }
+function prepareProof(file){
+  return new Promise((resolve, reject) => {
+    if(!file) return reject(new Error('No file chosen.'));
+    const safeName = (file.name || 'proof').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-60);
+    if(file.type === 'application/pdf'){
+      if(file.size > PROOF_MAX_BYTES) return reject(new Error('That PDF is larger than 5 MB.'));
+      return resolve({blob:file, name:safeName, type:'application/pdf'});
+    }
+    if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) && !/^image\//.test(file.type)) return reject(new Error('Choose a photo (JPG or PNG) or a PDF.'));
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error('Could not read that file.'));
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('That picture could not be opened. Try a JPG or PNG, or a PDF.'));
+      img.onload = () => {
+        const maxSide = 1600, w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+        const k = Math.min(1, maxSide/Math.max(w0, h0));
+        const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w0*k)); cv.height = Math.max(1, Math.round(h0*k));
+        const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+        cv.toBlob(b => {
+          if(!b) return reject(new Error('Could not shrink that picture.'));
+          if(b.size > PROOF_MAX_BYTES) return reject(new Error('That picture is still too large. Try a smaller one.'));
+          resolve({blob:b, name:safeName.replace(/\.[A-Za-z0-9]+$/, '') + '.jpg', type:'image/jpeg'});
+        }, 'image/jpeg', 0.82);
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+async function uploadProof(rowId, proof){
+  const path = Auth.profile.club_id + '/' + rowId + '/' + Date.now() + '-' + proof.name;
+  const res = await fetch(Store.cloud.url + '/storage/v1/object/proofs/' + proofPathParts(path), {
+    method:'POST',
+    headers:{ 'apikey': Store.cloud.key, 'Authorization':'Bearer ' + Auth.accessToken(), 'Content-Type': proof.type, 'x-upsert':'false' },
+    body: proof.blob
+  });
+  if(!res.ok){ const t = await res.text().catch(()=> ''); throw new Error('Upload failed (' + res.status + '). ' + (res.status===404||/bucket/i.test(t) ? 'Has masonge-proofs-upgrade.sql been run?' : '')); }
+  return path;
+}
+async function openProofModal(path, title){
+  const back = document.createElement('div');
+  back.className = 'modal-backdrop';
+  back.innerHTML = `<div class="modal" style="max-width:760px"><h3>${escapeHtml(title || 'Proof of payment')}</h3><div id="proofBody" style="min-height:120px;text-align:center"><p class="sub">Loading…</p></div>
+    <div class="btnrow"><button class="btn secondary" id="proofClose">Close</button></div></div>`;
+  document.body.appendChild(back);
+  let objUrl = null;
+  const close = () => { if(objUrl) URL.revokeObjectURL(objUrl); back.remove(); };
+  back.querySelector('#proofClose').onclick = close;
+  back.onclick = (e) => { if(e.target===back) close(); };
+  const box = back.querySelector('#proofBody');
+  try{
+    const res = await fetch(Store.cloud.url + '/storage/v1/object/authenticated/proofs/' + proofPathParts(path), {
+      headers:{ 'apikey': Store.cloud.key, 'Authorization':'Bearer ' + Auth.accessToken() }
+    });
+    if(!res.ok) throw new Error('Could not open the proof (' + res.status + ').');
+    const blob = await res.blob();
+    objUrl = URL.createObjectURL(blob);
+    const isPdf = /pdf/i.test(blob.type) || /\.pdf$/i.test(path);
+    box.innerHTML = isPdf
+      ? `<iframe src="${objUrl}" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:8px" title="Proof of payment"></iframe>`
+      : `<img src="${objUrl}" alt="Proof of payment" style="max-width:100%;max-height:70vh;border-radius:8px">`;
+    const dl = document.createElement('a'); dl.href = objUrl; dl.download = path.split('/').pop(); dl.className = 'btn secondary'; dl.textContent = 'Download';
+    back.querySelector('.btnrow').prepend(dl);
+  }catch(e){ box.innerHTML = `<p style="color:var(--red)">${escapeHtml(e.message || 'Could not open the proof.')}</p>`; }
+}
+async function attachProofToRow(rowId){
+  const d = state.datalog.find(x => x.id === rowId); if(!d) return;
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf';
+  inp.onchange = async () => {
+    try{
+      const pr = await prepareProof(inp.files && inp.files[0]);
+      toast('Uploading proof…');
+      d.proof = await uploadProof(d.id, pr);
+      Store.persist();
+      await Store.syncTable('mk_datalog', [d], dlToDb);
+      toast('Proof attached.'); render();
+    }catch(e){ delete d.proof; toast(e.message || 'Could not attach the proof.', true); }
+  };
+  inp.click();
+}
+
+/* ---------------------------------------------------------------------
+   READ THE PROOF — pulls the amount and date off a proof-of-payment picture or PDF, right in the
+   browser (nothing is sent to anyone), then splits the amount: contribution, interest, loan, penalties.
+   --------------------------------------------------------------------- */
+function loadExtScript(src){
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous';
+    s.onload = resolve; s.onerror = () => reject(new Error('Could not load the reader. Check the internet connection.'));
+    document.head.appendChild(s);
+  });
+}
+async function ocrImageText(blob, onProgress){
+  if(!window.Tesseract) await loadExtScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  const r = await window.Tesseract.recognize(blob, 'eng', { logger: m => { if(m.status==='recognizing text' && onProgress) onProgress(m.progress); } });
+  return (r && r.data && r.data.text) || '';
+}
+async function pdfText(blob){
+  if(!window.pdfjsLib){
+    await loadExtScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+    const w = await (await fetch('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js')).text();
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([w], {type:'text/javascript'}));
+  }
+  const doc = await window.pdfjsLib.getDocument({data: new Uint8Array(await blob.arrayBuffer())}).promise;
+  let out = '';
+  for(let i=1; i<=Math.min(doc.numPages,3); i++){
+    const pg = await doc.getPage(i); const tc = await pg.getTextContent();
+    let lastY = null;
+    tc.items.forEach(it => { const y = it.transform[5]; out += (lastY!==null && Math.abs(y-lastY)>2 ? '\n' : ' ') + it.str; lastY = y; });
+    out += '\n';
+  }
+  return out;
+}
+function parseMoneyToken(t){
+  const x = String(t).replace(/[^\d.,]/g,'');
+  const m = x.match(/^(.*)[.,](\d{2})$/);
+  if(!m) return NaN;
+  return Number(m[1].replace(/[.,]/g,'') + '.' + m[2]);
+}
+function parseProofText(text){
+  const lines = String(text||'').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const amtRe = /(?:R|ZAR)?\s?\d{1,3}(?:[ ,.]\d{3})*[.,]\d{2}(?!\d)|(?:R|ZAR)?\s?\d+[.,]\d{2}(?!\d)/gi;
+  let best = null;
+  lines.forEach(l => {
+    const low = l.toLowerCase();
+    const bad = /balance|available|fee|charge|limit|fica|reference no|ref no|cheque/.test(low);
+    const good = /amount|paid|payment|total|transfer|sent|deposit|credit|value/.test(low);
+    (l.match(amtRe) || []).forEach(tok => {
+      const v = parseMoneyToken(tok);
+      if(!isFinite(v) || v <= 0 || v > 1000000) return;
+      const score = (good?2:0) + (/R|ZAR/i.test(tok)?1:0) - (bad?3:0);
+      if(!best || score > best.score || (score === best.score && v > best.v)) best = {v, score};
+    });
+  });
+  const MI = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,sept:8,oct:9,nov:10,dec:11};
+  const found = [];
+  const push = (y,m,d,pos) => { y = y<100 ? 2000+y : y; const dt = new Date(y,m,d); if(dt.getFullYear()===y && dt.getMonth()===m && dt.getDate()===d && y>=2020 && y<=2100) found.push({y,m,d,pos}); };
+  let mt;
+  const flat = lines.join('\n');
+  const r1 = /\b(20\d{2})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/g;
+  while((mt = r1.exec(flat))) push(+mt[1], +mt[2]-1, +mt[3], mt.index);
+  const r2 = /\b(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})\b/g;
+  while((mt = r2.exec(flat))) push(+mt[3], +mt[2]-1, +mt[1], mt.index);
+  const r3 = /\b(\d{1,2})(?:st|nd|rd|th)?[ \-\/]+(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?,?[ \-\/]+(\d{4}|\d{2})\b/gi;
+  while((mt = r3.exec(flat))) push(+mt[3], MI[mt[2].toLowerCase()], +mt[1], mt.index);
+  const r4 = /\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?[ \-]+(\d{1,2})(?:st|nd|rd|th)?,?[ \-]+(\d{4})\b/gi;
+  while((mt = r4.exec(flat))) push(+mt[3], MI[mt[1].toLowerCase()], +mt[2], mt.index);
+  const now = Date.now();
+  const ok = found.filter(f => { const t = new Date(f.y,f.m,f.d).getTime(); return t <= now + 2*86400000 && t >= now - 400*86400000; });
+  ok.sort((a,b) => a.pos - b.pos);
+  const pick = ok[0] || null;
+  const iso = pick ? `${pick.y}-${String(pick.m+1).padStart(2,'0')}-${String(pick.d).padStart(2,'0')}` : '';
+  return { amount: best ? best.v : null, date: iso };
+}
+// Splits a payment in this order: contribution, interest, loan repayment, penalties.
+function splitPayment(memberFull, amount){
+  const m = state.members.find(x => x.full === memberFull);
+  const out = {contr:0, intPay:0, loanRep:0, pena:0, left:0};
+  if(!m) return out;
+  const r = computeMemberRow(m);
+  let rest = Math.round(amount*100)/100;
+  const take = (want) => { const t = Math.min(rest, Math.max(0, Math.round(want*100)/100)); rest = Math.round((rest - t)*100)/100; return t; };
+  const fixed = Number(m.fixed)||0;
+  out.fixed = fixed;
+  out.contr   = take(fixed);              // always the member's own monthly contribution
+  out.short   = fixed > 0 && out.contr < fixed;
+  out.intPay  = take(r.interestAccrued);
+  out.loanRep = take(r.loanBalance);
+  out.pena    = take(r.penaltiesOwed);
+  out.left = rest;
+  return out;
+}
+let proofRead = null;   // {amount, date} read from the file in the form
+function applyProofToForm(){
+  const note = document.getElementById('proofReadNote'); if(!note) return;
+  if(!proofRead){ note.innerHTML = ''; return; }
+  const set = (id,v) => { const el = document.getElementById(id); if(el) el.value = v ? v : ''; };
+  if(proofRead.date) set('ePayDate', proofRead.date);
+  const who = document.getElementById('eMember') && document.getElementById('eMember').value;
+  let html = `<b>Read from the proof:</b> ${proofRead.amount!=null ? fmtR(proofRead.amount) : 'amount not found'}${proofRead.date ? ', paid ' + escapeHtml(fmtDate(proofRead.date)) : ', date not found'}.`;
+  if(proofRead.amount!=null){
+    if(!who){ html += ' Choose the member and the amount will be split for you.'; }
+    else {
+      const sp = splitPayment(who, proofRead.amount);
+      set('eContr', sp.contr); set('eIntPay', sp.intPay); set('eLoanRep', sp.loanRep); set('ePena', sp.pena);
+      const parts = [['Contribution',sp.contr],['Interest',sp.intPay],['Loan repayment',sp.loanRep],['Penalties',sp.pena]].filter(x => x[1]>0).map(x => `${x[0]} ${fmtR(x[1])}`);
+      html += ` Split in this order: ${parts.join(', ') || 'nothing owed'}.`;
+      if(sp.short) html += ` <span style="color:var(--red)">This is less than ${escapeHtml(who)}'s monthly contribution of ${fmtR(sp.fixed)}.</span>`;
+      if(sp.left>0) html += ` <span style="color:var(--red)">${fmtR(sp.left)} is left over: put it in Back 2 School, Funeral Fund or an advance, or correct the amounts.</span>`;
+    }
+    html += ' Check the amounts before you add to the batch.';
+  } else html += ' Type the amounts in yourself.';
+  note.innerHTML = html;
+}
+async function readProofFile(file){
+  const note = document.getElementById('proofReadNote'); proofRead = null;
+  if(!file){ if(note) note.innerHTML = ''; return; }
+  try{
+    if(note) note.innerHTML = '<span class="sub">Reading the proof…</span>';
+    const pr = await prepareProof(file);
+    const text = pr.type === 'application/pdf' ? await pdfText(pr.blob) : await ocrImageText(pr.blob, p => { if(note) note.innerHTML = `<span class="sub">Reading the proof… ${Math.round(p*100)}%</span>`; });
+    if(pr.type==='application/pdf' && text.trim().length < 20){ if(note) note.innerHTML = 'This PDF is a scan, so it cannot be read. Type the amounts in yourself, or attach a photo.'; return; }
+    proofRead = parseProofText(text);
+    applyProofToForm();
+  }catch(e){ proofRead = null; if(note) note.innerHTML = `<span style="color:var(--red)">${escapeHtml(e.message || 'Could not read the proof.')} Type the amounts in yourself.</span>`; }
+}
+
+/* Funeral beneficiary: stored per member as {name, relation, phone}. Sent to the database only when set (or when cleared),
+   so the app keeps working before the beneficiary column has been added. */
+function benDb(m){ return m.beneficiary ? {beneficiary:m.beneficiary} : (m.beneficiaryCleared ? {beneficiary:null} : {}); }
+function benText(b){ return b && b.name ? escapeHtml(b.name) + (b.relation ? ' (' + escapeHtml(b.relation) + ')' : '') + (b.phone ? ' · ' + escapeHtml(b.phone) : '') : ''; }
 function viewEntry(){
   const previewed = previewPendingEntries();
   return `
@@ -3283,6 +3509,11 @@ function viewEntry(){
       <div ${feat('funeral')?'':'hidden style="display:none"'}><label>Funeral Fund</label><input type="number" id="eFuneral" min="0" step="0.01" placeholder="0"></div>
       <div ${feat('loans')?'':'hidden style="display:none"'}><label>Loan Request</label><input type="number" id="eTaken" min="0" step="0.01" placeholder="0"></div>
     </div>
+    <div style="margin-top:14px;max-width:420px">
+      <label>Proof of payment <span class="hint">optional: a photo or PDF of the member's proof (kept private, max 5 MB)</span></label>
+      <input type="file" id="eProof" accept="image/*,application/pdf">
+    </div>
+    <p id="proofReadNote" class="sub" style="margin-top:10px;max-width:720px"></p>
     <div class="btnrow" style="margin-top:16px">
       <button class="btn" id="addEntryBtn">${icon('plus',15)} Add to batch</button>
     </div>
@@ -3336,8 +3567,13 @@ function viewEntry(){
 }
 
 function wireEntry(){
+  proofRead = null;
+  const pfIn = document.getElementById('eProof');
+  if(pfIn) pfIn.onchange = () => readProofFile(pfIn.files && pfIn.files[0]);
+  const memSel = document.getElementById('eMember');
+  if(memSel) memSel.addEventListener('change', () => { if(proofRead) applyProofToForm(); });
   const addBtn = document.getElementById('addEntryBtn');
-  if(addBtn) addBtn.onclick = () => {
+  if(addBtn) addBtn.onclick = async () => {
     const memberFull = document.getElementById('eMember').value;
     const month = document.getElementById('eMonth').value;
     if(!memberFull || !month){ toast('Select a member and month.', true); return; }
@@ -3352,7 +3588,10 @@ function wireEntry(){
     if(!row.contr && !row.loanRep && !row.intPay && !row.pena && !row.b2s && !row.funeral && !row.taken){
       toast('Enter at least one amount.', true); return;
     }
+    const pf = document.getElementById('eProof') && document.getElementById('eProof').files[0];
+    if(pf){ try{ row.proof = await prepareProof(pf); }catch(e){ toast(e.message || 'Could not use that proof.', true); return; } }
     pendingEntries.push(row);
+    proofRead = null;
     ['eContr','eLoanRep','eIntPay','ePena','eB2s','eFuneral','eTaken'].forEach(id => document.getElementById(id).value='');
     document.getElementById('eAdvance').checked = false;
     render();
@@ -3470,7 +3709,7 @@ async function submitEntryBatch(){
     return;
   }
 
-  const duplicates = previewed.filter(r => r.duplicateContr).map(r => `${r.p.name} (${r.p.month}) — ${fmtR(r.p.contr)}`);
+  const duplicates = previewed.filter(r => r.duplicateContr).map(r => `${r.p.name} (${ML(r.p.month)}) — ${fmtR(r.p.contr)}`);
   if(duplicates.length){
     const proceedAnyway = await confirmModal(
       `${duplicates.length} possible duplicate contribution${duplicates.length>1?'s':''}`,
@@ -3481,7 +3720,7 @@ async function submitEntryBatch(){
     if(!proceedAnyway) return;
   }
 
-  const penaltyPreview = previewed.filter(r => r.autoPenalty > 0).map(r => `${r.p.name} (${r.p.month}): ${fmtR(r.autoPenalty)} — ${r.autoReason}`);
+  const penaltyPreview = previewed.filter(r => r.autoPenalty > 0).map(r => `${r.p.name} (${ML(r.p.month)}): ${fmtR(r.autoPenalty)} — ${r.autoReason}`);
 
   let applyPenalties = true;
   if(penaltyPreview.length){
@@ -3504,12 +3743,20 @@ async function submitEntryBatch(){
     note: (applyPenalties && autoPenalty > 0) ? (autoReason || 'Penalty') : '',
   }));
 
+  const proofJobs = previewed.map((x,i) => x.p.proof ? {row:newRows[i], proof:x.p.proof} : null).filter(Boolean);
   state.datalog.push(...newRows);
   Store.persist();
   await Store.syncTable('mk_datalog', newRows, dlToDb);
 
+  let proofFails = 0;
+  for(const job of proofJobs){
+    try{
+      job.row.proof = await uploadProof(job.row.id, job.proof);
+      await Store.syncTable('mk_datalog', [job.row], dlToDb);
+    }catch(e){ proofFails++; delete job.row.proof; console.error('Proof upload failed', e); }
+  }
   pendingEntries = [];
-  toast(`${newRows.length} ${newRows.length===1?'entry':'entries'} saved to DataLog.`);
+  toast(`${newRows.length} ${newRows.length===1?'entry':'entries'} saved to DataLog.` + (proofJobs.length ? (proofFails ? ` ${proofFails} proof${proofFails>1?'s':''} could not be uploaded: open the member and use Attach.` : ` ${proofJobs.length} proof${proofJobs.length>1?'s':''} attached.`) : ''), proofFails > 0);
   render();
 }
 /* ---------------------------------------------------------------------
@@ -3628,7 +3875,7 @@ function viewMonths(){
       <button class="btn secondary no-print" id="printMonthsBtn">${icon('printer',15)} Export PDF</button>
     </div>
     <div class="tablewrap"><table class="freeze">
-      <thead><tr><th>#</th><th>Member</th>${MONTHS.map(m=>`<th class="num">${m}</th>`).join('')}<th class="num">Total</th></tr></thead>
+      <thead><tr><th>#</th><th>Member</th>${MONTHS.map(m=>`<th class="num">${ML(m)}</th>`).join('')}<th class="num">Total</th></tr></thead>
       <tbody>
         ${rows.map((r,i) => `<tr>
           <td>${i+1}</td><td>${escapeHtml(r.member.full)}</td>
@@ -3743,6 +3990,7 @@ function viewMembers(){
           const typePill = m.resigned ? `<span class="pill red">Inactive</span>` : (Number(m.fixed)===0 ? `<span class="pill orange">B2S-only</span>` : `<span class="pill green">Regular</span>`);
           const statusPill = !m.resigned ? `<span class="pill ${Number(m.fixed)===0?'orange':'green'}">Active</span>` : '';
           const oopPill = m.outOfProvince && !m.resigned ? `<span class="pill gray">OOP</span>` : '';
+          const benPill = !m.resigned && !(m.beneficiary && m.beneficiary.name) ? `<span class="pill orange" title="No funeral beneficiary recorded">No beneficiary</span>` : '';
           const isSelected = state.selectedMemberFull === m.full;
           return `<div class="member-row${isSelected?' selected':''}" data-select="${escapeHtml(m.full)}" style="${m.resigned?'opacity:.6':''}">
             <div style="width:26px;text-align:right;font-size:12px;color:var(--muted);flex-shrink:0">${i+1}</div>
@@ -3751,7 +3999,7 @@ function viewMembers(){
               <div class="mname">${escapeHtml(m.surname)}, ${escapeHtml(m.name)}</div>
               <div class="msub">Fixed contribution: ${fmtR(m.fixed)}${memberExtraLine(m)}</div>
             </div>
-            <div class="member-pills">${typePill}${statusPill?' '+statusPill:''}${oopPill?' '+oopPill:''}</div>
+            <div class="member-pills">${typePill}${statusPill?' '+statusPill:''}${oopPill?' '+oopPill:''}${benPill?' '+benPill:''}</div>
             ${can('members') ? `<div class="member-actions">
               <button class="icon-btn" title="Edit name, contribution, status, OOP" data-editmbr="${escapeHtml(m.full)}">${icon('edit',16)}</button>
               <button class="icon-btn" title="Assign login / role" data-assignmbr="${escapeHtml(m.full)}">${icon('user',16)}</button>
@@ -3902,6 +4150,7 @@ function memberDetailHtml(member, opts){
         <button class="btn danger sm" id="deleteMemberBtn">${icon('trash',13)} Delete</button>
       </div>` : ''}
     </div>
+    <p class="sub" style="margin:0 0 6px"><b>Funeral beneficiary:</b> ${benText(member.beneficiary) || '<span style="color:var(--red)">None recorded' + ((!opts.readonly && can('members')) ? ' — use Edit to add one' : '') + '</span>'}</p>
     ${member.resigned ? `<p class="sub" style="color:var(--red)">This member is inactive (resigned). They do not appear in the Main Sheet, Yearly Contributions, Monthly Report or Attendance, and their history below is kept for reference. When they come back, use "Mark as active again".</p>` : ''}
     <div class="grid g4" style="margin:14px 0">
       <div class="kpi"><div class="v">${fmtR(row.totalContributions)}</div><div class="l">Total contributions</div></div>
@@ -3922,6 +4171,9 @@ function memberDetailHtml(member, opts){
           <tr class="tot-row"><td>Total allocation</td><td class="num">${fmtR(row.totalAlloc)}</td></tr>
         </tbody>
       </table></div>
+      <div class="tablewrap" style="margin-top:12px"><table><tbody>
+        <tr><td>Back to School (B2S) contributions <span class="hint">paid in separately: not part of your total allocation above</span></td><td class="num">${fmtR(row.b2sTotal)}</td></tr>
+      </tbody></table></div>
     </div>
     ${downgradeBlock}
     ${resignBlock}
@@ -3930,15 +4182,16 @@ function memberDetailHtml(member, opts){
     ${history.length===0 ? `<div class="empty">No transactions logged yet.</div>` : `
     <div class="tablewrap"><table>
       <thead><tr><th>Date</th><th>Month</th><th class="num">Contr</th><th class="num">Loan Rep</th><th class="num">Int Paid</th>
-      <th class="num">Pena</th><th class="num">B2S</th><th class="num">Funeral</th><th class="num">Loan</th><th class="num">Penalty Owing</th><th class="num">Pool Charge</th>${opts.readonly?'':'<th>Captured by</th>'}${(!opts.readonly && canCapture())?'<th class="no-print"></th>':''}</tr></thead>
+      <th class="num">Pena</th><th class="num">B2S</th><th class="num">Funeral</th><th class="num">Loan</th><th class="num">Penalty Owing</th><th class="num">Pool Charge</th>${opts.readonly?'':'<th>Captured by</th>'}${opts.readonly?'':'<th class="no-print">Proof</th>'}${(!opts.readonly && canCapture())?'<th class="no-print"></th>':''}</tr></thead>
       <tbody>${history.map(h => `<tr>
-        <td>${fmtDate(h.date)}</td><td>${h.month}</td>
+        <td>${fmtDate(h.date)}</td><td>${escapeHtml(ML(h.month))}</td>
         <td class="num">${h.contr?fmtR(h.contr):'—'}</td><td class="num">${h.loanRep?fmtR(h.loanRep):'—'}</td>
         <td class="num">${h.intPay?fmtR(h.intPay):'—'}</td><td class="num">${h.pena?fmtR(h.pena):'—'}</td>
         <td class="num">${h.b2s?fmtR(h.b2s):'—'}</td><td class="num">${h.funeral?fmtR(h.funeral):'—'}</td>
         <td class="num">${h.taken?fmtR(h.taken):'—'}</td><td class="num">${h.powng?fmtR(h.powng):'—'}</td>
         <td class="num">${h.poolChg?fmtR(h.poolChg):'—'}</td>
         ${opts.readonly?'':`<td>${escapeHtml(whoShort(h.createdBy)||'—')}</td>`}
+        ${opts.readonly?'':`<td class="no-print" style="white-space:nowrap">${h.proof ? `<button class="btn secondary sm" data-viewproof="${escapeHtml(h.id)}">View</button>` : ((canCapture() && h.source!=='yearend' && h.year===state.settings.yearLabel && (Number(h.contr)||Number(h.loanRep)||Number(h.intPay)||Number(h.pena)||Number(h.b2s)||Number(h.funeral))) ? `<button class="btn secondary sm" data-attachproof="${escapeHtml(h.id)}">Attach</button>` : '<span style="color:var(--muted)">—</span>')}</td>`}
         ${(!opts.readonly && canCapture())?`<td class="no-print" style="white-space:nowrap">${(h.source==='yearend'||h.year!==state.settings.yearLabel)?`<span class="pill gray" title="${h.year!==state.settings.yearLabel?'Prior year — read-only':'Year-end entry'}">🔒</span>`:
           `<button class="btn secondary sm" data-editdl="${escapeHtml(h.id)}">${icon('edit',12)} Correct</button> <button class="btn danger sm" data-deldl="${escapeHtml(h.id)}">${icon('trash',12)}</button>`}</td>`:''}
       </tr>`).join('')}</tbody>
@@ -3977,7 +4230,7 @@ function openEntryEditModal(rowId){
     fields.forEach(f => nv[f[0]] = Math.max(Number(back.querySelector('#ce_'+f[0]).value)||0, 0));
     const changes = [];
     if(date !== String(d.date||'').slice(0,10)) changes.push(`date ${String(d.date||'').slice(0,10)} → ${date}`);
-    if(month !== d.month) changes.push(`month ${d.month} → ${month}`);
+    if(month !== d.month) changes.push(`month ${ML(d.month)} → ${ML(month)}`);
     fields.forEach(f => { if(nv[f[0]] !== (Number(d[f[0]])||0)) changes.push(`${f[1].toLowerCase()} R${Number(d[f[0]])||0} → R${nv[f[0]]}`); });
     if(!changes.length){ toast('Nothing was changed.', true); return; }
     if(nv.taken > (Number(d.taken)||0) && !await guardLoan(d.name, nv.taken - (Number(d.taken)||0), 0)) return;
@@ -3994,6 +4247,8 @@ function openEntryEditModal(rowId){
 
 function wireMembers(){
   document.querySelectorAll('[data-editdl]').forEach(b => b.onclick = (e) => { e.stopPropagation(); openEntryEditModal(b.dataset.editdl); });
+  document.querySelectorAll('[data-viewproof]').forEach(b => b.onclick = (e) => { e.stopPropagation(); const d = state.datalog.find(x => x.id === b.dataset.viewproof); if(d && d.proof) openProofModal(d.proof, 'Proof of payment — ' + d.name + ', ' + ML(d.month)); });
+  document.querySelectorAll('[data-attachproof]').forEach(b => b.onclick = (e) => { e.stopPropagation(); attachProofToRow(b.dataset.attachproof); });
   document.querySelectorAll('[data-deldl]').forEach(b => b.onclick = async (e) => {
     e.stopPropagation();
     const d = state.datalog.find(x => x.id === b.dataset.deldl);
@@ -4044,7 +4299,7 @@ function wireMembers(){
       const member = {id: uid('m'), surname:sur, name:nam, full, fixed, extra: readCustomFields(document.getElementById('addMemberForm'))};
       state.members.push(member);
       Store.persist();
-      await Store.syncTable('mk_members', [member], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
+      await Store.syncTable('mk_members', [member], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...benDb(m), ...memberDbExtra(m)}));
       toast(full + ' added.');
       render();
     };
@@ -4125,7 +4380,7 @@ function wireMembers(){
       }
       if(added.length){
         Store.persist();
-        await Store.syncTable('mk_members', added, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
+        await Store.syncTable('mk_members', added, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...benDb(m), ...memberDbExtra(m)}));
       }
       toast(`${added.length} member${added.length===1?'':'s'} added${skipped.length?`, ${skipped.length} skipped`:''}.`, skipped.length && !added.length);
       render();
@@ -4153,7 +4408,7 @@ function wireMembers(){
     if(oopBtn) oopBtn.onclick = async () => {
       selected.outOfProvince = !selected.outOfProvince;
       Store.persist();
-      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
+      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...benDb(m), ...memberDbExtra(m)}));
       toast(selected.full + (selected.outOfProvince ? ' marked as out-of-province (exempt from attendance penalties).' : ' marked as in-province.'));
       render();
     };
@@ -4191,7 +4446,7 @@ function wireMembers(){
         if(last){ last.returnedDate = todayISO(); }
         Store.persist();
         if(last) await Store.syncTable('mk_resignations', [last], r => ({id:r.id, date:r.date, data: JSON.stringify(r)}));
-        await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
+        await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...benDb(m), ...memberDbExtra(m)}));
         back.remove();
         toast(selected.full + ' is active again.');
         render();
@@ -4258,7 +4513,7 @@ function wireMembers(){
       selected.fixed = newFixed;
       Store.persist();
       await Store.syncTable('mk_datalog', newRows, dlToDb);
-      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
+      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...benDb(m), ...memberDbExtra(m)}));
 
       memberDowngradeOpen = false;
       toast(`${selected.full} downgraded to R${newFixed}/month.`);
@@ -4308,7 +4563,7 @@ function wireMembers(){
       Store.persist();
       if(clearingRows.length) await Store.syncTable('mk_datalog', clearingRows, dlToDb);
       await Store.syncTable('mk_resignations', [entry], r => ({id:r.id, date:r.date, data: JSON.stringify(r)}));
-      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
+      await Store.syncTable('mk_members', [selected], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...benDb(m), ...memberDbExtra(m)}));
 
       memberResignOpen = false;
       toast('Resignation settlement recorded — they no longer appear in Main Sheet, Yearly Contributions, or Monthly Report.');
@@ -4365,6 +4620,14 @@ function openRenameModal(memberId){
       <span><b>Out of province</b> — exempt from attendance penalties by default</span>
     </label>
 
+    <div style="font-weight:600;font-size:13px;color:var(--muted);margin-bottom:8px">Funeral beneficiary</div>
+    <p class="hint" style="margin:0 0 8px">The person we contact if the member passes away.</p>
+    <div class="grid g3" style="margin-bottom:16px">
+      <div><label>Full name</label><input type="text" id="rBenName" value="${escapeHtml((member.beneficiary&&member.beneficiary.name)||'')}" autocomplete="off"></div>
+      <div><label>Relationship</label><input type="text" id="rBenRel" placeholder="e.g. Spouse, Child, Sibling" value="${escapeHtml((member.beneficiary&&member.beneficiary.relation)||'')}" autocomplete="off"></div>
+      <div><label>Phone number</label><input type="text" id="rBenPhone" inputmode="tel" value="${escapeHtml((member.beneficiary&&member.beneficiary.phone)||'')}" autocomplete="off"></div>
+    </div>
+
     <div class="btnrow">
       <button class="btn secondary" id="rCancel">Cancel</button>
       <button class="btn" id="rSave">Save changes</button>
@@ -4397,12 +4660,15 @@ function openRenameModal(memberId){
     if(newResigned && !member.resignedDate) member.resignedDate = todayISO();
     if(!newResigned) member.resignedDate = null;
     member.outOfProvince = newOop;
+    { const bn = back.querySelector('#rBenName').value.trim(), br = back.querySelector('#rBenRel').value.trim(), bp = back.querySelector('#rBenPhone').value.trim();
+      if(bn || br || bp){ member.beneficiary = {name:bn, relation:br, phone:bp}; member.beneficiaryCleared = false; }
+      else { if(member.beneficiary) member.beneficiaryCleared = true; member.beneficiary = null; } }
     if(oldFull !== newFull){
       state.datalog.forEach(d => { if(d.name===oldFull) d.name = newFull; });
       if(state.selectedMemberFull===oldFull) state.selectedMemberFull = newFull;
     }
     Store.persist();
-    await Store.syncTable('mk_members', [member], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
+    await Store.syncTable('mk_members', [member], m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...benDb(m), ...memberDbExtra(m)}));
     if(oldFull !== newFull) await Store.syncTable('mk_datalog', state.datalog.filter(d=>d.name===newFull), dlToDb);
     back.remove();
     toast('Saved.');
@@ -4850,7 +5116,7 @@ function attendanceYearCardHtml(){
 
 function viewAttendance(){
   const draft = ensureAttDraft();
-  const members = state.members.slice().sort((a,b)=>(a.surname+a.name).localeCompare(b.surname+b.name));
+  const members = state.members.filter(m => !m.resigned).slice().sort((a,b)=>(a.surname+a.name).localeCompare(b.surname+b.name));
   const past = state.attMeetings.slice().reverse();
   return `
   <div class="card">
@@ -4954,7 +5220,7 @@ function wireAttendance(){
 
   document.getElementById('applyAttendanceBtn').onclick = async () => {
     const draft = ensureAttDraft();
-    const members = state.members;
+    const members = state.members.filter(m => !m.resigned);
     const records = [];
     const newRows = [];
     const month = normaliseMonth(currentFiscalMonthGuessFromDate(draft.date));
@@ -5007,13 +5273,13 @@ function viewReports(){
   <div class="card no-print">
     <h2><span class="dot"></span>Monthly Report</h2>
     <div class="grid g3">
-      <div><label>Month</label><select id="repMonth">${MONTHS.map(m=>`<option ${m===reportMonth?'selected':''}>${m}</option>`).join('')}</select></div>
+      <div><label>Month</label><select id="repMonth">${MONTHS.map(m=>`<option value="${m}" ${m===reportMonth?'selected':''}>${ML(m)}</option>`).join('')}</select></div>
       <div style="align-self:end"><button class="btn secondary" id="printReportBtn">${icon('printer',15)} Export PDF</button></div>
     </div>
   </div>
 
   <div class="card" id="reportPrintArea">
-    <h2><span class="dot"></span>${escapeHtml(state.settings.clubName||'Your Club')} — ${reportMonth} ${escapeHtml(String(state.settings.yearLabel||''))}</h2>
+    <h2><span class="dot"></span>${escapeHtml(state.settings.clubName||'Your Club')} — ${ML(reportMonth)} ${escapeHtml(String(state.settings.yearLabel||''))}</h2>
     <div class="grid g4" style="margin:14px 0 18px">
       <div class="kpi"><div class="v">${totals.paidCount}/${rows.length}</div><div class="l">Members with activity</div></div>
       <div class="kpi"><div class="v">${fmtR(totals.totalPaid)}</div><div class="l">Total contributions received</div></div>
@@ -5347,7 +5613,8 @@ function downloadMemberData(full){
   downloadFile(`my-records-${todayISO()}.csv`, head + archiveCsv({datalog: rows}), 'text/csv');
 }
 
-function csvCell(v){ const t = String(v==null?'':v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g,'""') + '"' : t; }
+function csvSafe(v){ let t = String(v==null?'':v); if(/^[=+\-@\t\r]/.test(t) && !/^-?\d+(\.\d+)?$/.test(t)) t = "'" + t; return t; }   // stops spreadsheet formulas in exported text
+function csvCell(v){ const t = csvSafe(v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g,'""') + '"' : t; }
 function downloadFile(name, text, mime){
   const blob = new Blob([text], {type: mime});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
@@ -5807,7 +6074,7 @@ function wireNewYear(){
     // NOTE: we intentionally do NOT delete old year rows from mk_datalog — they remain visible
     // in the "Previous year data" section and can be deleted manually there when no longer needed.
     await Store.syncTable('mk_settings', [{id:settingsId()}], () => ({id:settingsId(), data: JSON.stringify(state.settings)}));
-    if(resetFixed) await Store.syncTable('mk_members', state.members, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...memberDbExtra(m)}));
+    if(resetFixed) await Store.syncTable('mk_members', state.members, m => ({id:m.id, surname:m.surname, name:m.name, full_name:m.full, fixed:m.fixed, resigned:!!m.resigned, resigned_date:m.resignedDate||null, out_of_province:!!m.outOfProvince, ...benDb(m), ...memberDbExtra(m)}));
 
     toast(`${newYear} started. ${archive.datalog.length} rows archived. Previous year data is kept read-only — delete it from the "Previous year data" section when ready.`);
     setRoute('sheet');
@@ -6086,12 +6353,12 @@ function viewSummary(){
     <div>
       <div class="hero-l">Expected cash in bank</div>
       <div class="hero-v">${fmtR(expectedCash)}</div>
-      <div class="hero-s">Club Year ${escapeHtml(String(s.yearLabel||''))}, now in <b>${currentMonth}</b> (month ${s.monthsElapsed||'—'}).<br>If the year ended today the payout would be <b>${fmtR(payoutLiability)}</b>.</div>
+      <div class="hero-s">Club Year ${escapeHtml(String(s.yearLabel||''))}, now in <b>${ML(currentMonth)}</b> (month ${s.monthsElapsed||'—'}).<br>If the year ended today the payout would be <b>${fmtR(payoutLiability)}</b>.</div>
     </div>
     <div class="hero-kpis">
       <div class="kpi"><div class="v">${activeMembers().length}</div><div class="l">Active members</div></div>
       <div class="kpi"><div class="v">${b2sMembers().length}</div><div class="l">B2S-only members</div></div>
-      <div class="kpi"><div class="v">${mrep.totals.paidCount} / ${rows.length}</div><div class="l">Paid in ${currentMonth}</div></div>
+      <div class="kpi"><div class="v">${mrep.totals.paidCount} / ${rows.length}</div><div class="l">Paid in ${ML(currentMonth)}</div></div>
       <div class="kpi"><div class="v">${rows.filter(r=>r.penaltiesOwed>0).length}</div><div class="l">Members with penalties owed</div></div>
     </div>
   </div>
@@ -6153,11 +6420,11 @@ function viewSummary(){
       ${MONTHS.map((m,i) => { const t = monthTotals[i], tier = monthTier(t); return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%" title="${m}: ${fmtR(t)} — ${tier.n}">
         <span style="font-size:10px;font-weight:700;color:${tier.c}">${t?fmtR(t).replace('R ',''):''}</span>
         <div style="width:100%;background:linear-gradient(180deg, ${tier.c}, ${tier.c}cc);border-radius:7px 7px 0 0;height:${Math.max((t/maxMonth)*130,4)}px"></div>
-        <span style="font-size:10.5px;color:var(--muted)">${m}</span>
+        <span style="font-size:10.5px;color:var(--muted)">${ML(m)}</span>
       </div>`; }).join('')}
     </div>
     <div class="tablewrap" style="margin-top:14px"><table>
-      <thead><tr>${MONTHS.map(m=>`<th class="num">${m}</th>`).join('')}</tr></thead>
+      <thead><tr>${MONTHS.map(m=>`<th class="num">${ML(m)}</th>`).join('')}</tr></thead>
       <tbody><tr>${monthTotals.map(t=>`<td class="num" style="color:${monthTier(t).c};font-weight:700">${t?fmtR(t):'—'}</td>`).join('')}</tr></tbody>
     </table></div>
   </div>
@@ -6758,9 +7025,9 @@ function inferPenaltyReason(d){
   const tier = m ? missedTierInfo(m).amount : null;
   const late = Number(s.late), intP = Number(s.intPenalty);
   const eq = (a,b) => b !== null && Math.abs(a-b) < 0.005;
-  const missedTxt = () => swept ? reasonMissedSweep(m, d.month, d.date) : (contr ? reasonMissedPaid(m, contr, d.date, d.month) : `${d.month} — missed: ${fmtR(tier)}`);
-  const lateTxt = () => swept ? reasonLateSweep(d.month, d.date) : (contr ? reasonLatePaid(contr, d.date, d.month) : `${d.month} — late: ${fmtR(late)}`);
-  const intTxt = () => `${d.month} interest not paid (loan outstanding) — ${fmtR(intP)}`;
+  const missedTxt = () => swept ? reasonMissedSweep(m, d.month, d.date) : (contr ? reasonMissedPaid(m, contr, d.date, d.month) : `${ML(d.month)} — missed: ${fmtR(tier)}`);
+  const lateTxt = () => swept ? reasonLateSweep(d.month, d.date) : (contr ? reasonLatePaid(contr, d.date, d.month) : `${ML(d.month)} — late: ${fmtR(late)}`);
+  const intTxt = () => `${ML(d.month)} interest not paid (loan outstanding) — ${fmtR(intP)}`;
   if(m){
     if(eq(amt, tier)) return missedTxt();
     if(eq(amt, late)) return lateTxt();
@@ -6768,7 +7035,7 @@ function inferPenaltyReason(d){
     if(eq(amt, tier + intP)) return missedTxt() + '; ' + intTxt();
     if(eq(amt, late + intP)) return lateTxt() + '; ' + intTxt();
   }
-  return `${fmtR(amt)} penalty for ${d.month}, recorded ${when} (the detailed reason was not saved when it was captured)`;
+  return `${fmtR(amt)} penalty for ${ML(d.month)}, recorded ${when} (the detailed reason was not saved when it was captured)`;
 }
 function penaltyReason(d){
   return d.note ? d.note : inferPenaltyReason(d);
@@ -6802,7 +7069,7 @@ function penaltySummaryHtml(member){
     <tbody>${months.map(mo => {
       const its = items.filter(i => i.month===mo);
       const charged = its.reduce((s,i)=>s+(Number(i.powng)||0),0);
-      return `<tr><td>${mo}</td><td class="num" style="color:var(--red)">${charged?fmtR(charged):'—'}</td>
+      return `<tr><td>${ML(mo)}</td><td class="num" style="color:var(--red)">${charged?fmtR(charged):'—'}</td>
         <td>${its.length ? its.map(i => `${Number(i.powng)>0?fmtR(i.powng)+' — ':''}${escapeHtml(penaltyReason(i))}`).join('<br>') : '—'}</td>
         <td class="num">${paidByMonth[mo]?fmtR(paidByMonth[mo]):'—'}</td></tr>`;
     }).join('')}
@@ -6856,7 +7123,7 @@ function viewPenalties(opts){
     <h2><span class="dot"></span>Penalties per member per month</h2>
     ${matrixNames.length===0 ? `<div class="empty">No penalties have been charged this year.</div>` : `
     <div class="tablewrap"><table>
-      <thead><tr><th>Member</th>${MONTHS.map(m=>`<th class="num">${m}</th>`).join('')}<th class="num">Charged</th><th class="num">Paid</th><th class="num">Owing</th></tr></thead>
+      <thead><tr><th>Member</th>${MONTHS.map(m=>`<th class="num">${ML(m)}</th>`).join('')}<th class="num">Charged</th><th class="num">Paid</th><th class="num">Owing</th></tr></thead>
       <tbody>${matrixNames.map(n => {
         const mem = state.members.find(m=>m.full===n); const r = computeMemberRow(mem);
         const tot = Object.values(byMember[n]).reduce((s,v)=>s+v,0);
@@ -6875,7 +7142,7 @@ function viewPenalties(opts){
     <div class="tablewrap"><table>
       <thead><tr><th>Date</th><th>Member</th><th>Month</th><th class="num">Amount</th><th>Reason</th><th>How it was recorded</th><th>Captured by</th>${canFix?'<th class="no-print"></th>':''}</tr></thead>
       <tbody>${items.map(i => `<tr>
-        <td>${fmtDate(i.date)}</td><td>${escapeHtml(i.name)}</td><td>${i.month}</td>
+        <td>${fmtDate(i.date)}</td><td>${escapeHtml(i.name)}</td><td>${escapeHtml(ML(i.month))}</td>
         <td class="num" style="color:var(--red);font-weight:700">${Number(i.powng)>0?fmtR(i.powng):'<span class="pill gray">Removed</span>'}</td>
         <td>${escapeHtml(penaltyReason(i))}</td>
         <td><span class="pill ${i.source==='sweep'?'orange':'gray'}">${escapeHtml(SOURCE_LABELS[i.source]||i.source||'Payment entry')}</span></td>
@@ -6919,7 +7186,7 @@ function openPenaltyFixModal(rowId){
   back.className = 'modal-backdrop';
   back.innerHTML = `<div class="modal">
     <h3>Fix penalty</h3>
-    <p class="sub">${escapeHtml(d.name)} · ${d.month} · currently <b>${fmtR(original)}</b><br>${escapeHtml(penaltyReason(d))}</p>
+    <p class="sub">${escapeHtml(d.name)} · ${escapeHtml(ML(d.month))} · currently <b>${fmtR(original)}</b><br>${escapeHtml(penaltyReason(d))}</p>
     <div class="grid g2" style="margin-top:10px">
       <div><label>Member</label><select id="fpMember">${memberOptions(d.name)}</select></div>
       <div><label>Month</label><select id="fpMonth">${monthOptions(d.month)}</select></div>
@@ -6946,7 +7213,7 @@ function openPenaltyFixModal(rowId){
     const changes = [];
     if(amount !== original) changes.push(`R${original} → R${amount}`);
     if(member !== d.name) changes.push(`member ${d.name} → ${member}`);
-    if(month !== d.month) changes.push(`month ${d.month} → ${month}`);
+    if(month !== d.month) changes.push(`month ${ML(d.month)} → ${ML(month)}`);
     if(changes.length===0){ toast('Nothing was changed.', true); return; }
     d.powng = amount; d.name = member; d.month = month;
     d.note = `[Fixed] ${changes.join(', ')}: ${reason} | was: ${oldReason}`;
@@ -7039,9 +7306,9 @@ function logDetail(r){
         } else if(Number(row[k]||0) !== 0) bits.push(`${LOG_FIELD_LABELS[k]} ${money(row[k])}`);
       });
       if(r.action==='UPDATE' && o.name !== n.name) bits.push(`member ${o.name} → ${n.name}`);
-      if(r.action==='UPDATE' && o.month !== n.month) bits.push(`month ${o.month} → ${n.month}`);
+      if(r.action==='UPDATE' && o.month !== n.month) bits.push(`month ${ML(o.month)} → ${ML(n.month)}`);
       const src = row.source && row.source!=='manual' ? ` [${SOURCE_LABELS[row.source]||row.source}]` : '';
-      return `${row.name||''} · ${row.month||''}${src}${bits.length?' — '+bits.join(', '):''}${n.note&&r.action!=='DELETE'?' ('+n.note+')':''}`;
+      return `${row.name||''} · ${ML(row.month)||''}${src}${bits.length?' — '+bits.join(', '):''}${n.note&&r.action!=='DELETE'?' ('+n.note+')':''}`;
     }
     if(r.table_name === 'mk_members'){
       const row = r.action==='DELETE' ? o : n;
@@ -7063,7 +7330,7 @@ function logDetail(r){
       const row = r.action==='DELETE' ? o : n;
       return `${row.email||''}${r.action==='UPDATE' ? ` — role ${o.role} → ${n.role}${(o.member_full!==n.member_full)?', linked to '+(n.member_full||'nobody'):''}` : ''}`;
     }
-    if(r.table_name === 'mk_audits'){ const row = r.action==='DELETE'?o:n; return `${row.member_full||'—'} · ${row.month||''} — ${row.overall_status||''}`; }
+    if(r.table_name === 'mk_audits'){ const row = r.action==='DELETE'?o:n; return `${row.member_full||'—'} · ${ML(row.month)||''} — ${row.overall_status||''}`; }
     if(r.table_name === 'mk_bank_trips'){ const row = r.action==='DELETE'?o:n; return `Visit on ${row.trip_date||''} (${row.sig1||'?'} & ${row.sig2||'?'})`; }
     if(r.table_name === 'mk_bank_loans'){ const row = r.action==='DELETE'?o:n; return `${row.member_name||''} — ${money(row.amount)} on ${row.trip_date||''}`; }
     if(r.table_name === 'mk_att_meetings'){ const row = r.action==='DELETE'?o:n; return `Meeting #${row.number||''} on ${row.date||''}`; }
@@ -7113,7 +7380,7 @@ function viewActivity(){
       <thead><tr><th>When</th><th>Who</th><th>Action</th><th>What</th><th>Details</th></tr></thead>
       <tbody>${groups.map(g => {
         const first = g.items[0];
-        const when = new Date(g.at).toLocaleString('en-ZA', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+        const when = new Date(g.at).toLocaleString('en-ZA', {day:'2-digit', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit'});
         const many = g.items.length > 1;
         return `<tr><td style="white-space:nowrap">${escapeHtml(when)}</td>
           <td>${escapeHtml(whoShort(g.user)||'system')}${g.role?` <span class="pill gray">${escapeHtml(g.role)}</span>`:''}</td>
@@ -7257,7 +7524,7 @@ function prefillAudit(member, monthLabel, points){
       return A('Y', ok.length ? `Penalties applied correctly: ${ok.join('; ')}.` : 'Paid on time in every month; no penalty due.');
     },
     penrec(){
-      if(snap.powng > 0) return A('Y', `Recorded: ${R(snap.powng)} — ${snap.entries.filter(e=>Number(e.powng)>0).map(e=>e.month+' '+penaltyReason(e)).join('; ')}.`);
+      if(snap.powng > 0) return A('Y', `Recorded: ${R(snap.powng)} — ${snap.entries.filter(e=>Number(e.powng)>0).map(e=>ML(e.month)+' '+penaltyReason(e)).join('; ')}.`);
       return A('NA','No penalties in the period.');
     },
     general(){
@@ -7429,7 +7696,7 @@ function viewMemberAudit(){
     <div class="tablewrap"><table>
       <thead><tr><th>Member</th><th>Period</th><th>Status</th><th>Signed off by</th><th>Last updated</th></tr></thead>
       <tbody>${history.map(a => `<tr style="cursor:pointer" data-openaudit-member="${escapeHtml(a.member_full||'')}" data-openaudit-month="${escapeHtml(a.month)}">
-        <td>${escapeHtml(a.member_full||'—')}</td><td>${escapeHtml(a.month)}</td>
+        <td>${escapeHtml(a.member_full||'—')}</td><td>${escapeHtml(ML(a.month))}</td>
         <td>${a.overall_status==='Complete' ? '<span class="pill green">Complete</span>' : '<span class="pill orange">Incomplete</span>'}</td>
         <td>${escapeHtml(a.signed_off_by||'—')}</td>
         <td>${fmtDate(a.updated_at)}</td>
@@ -7629,7 +7896,7 @@ function viewAuditSummary(){
   const ma = memberAuditSummaryData(), bk = feat('bankAudit') ? bankSummaryData() : null;
   const execDone = ma.execRows.filter(r => r.audits.length).length;
   const execComplete = ma.execRows.filter(r => r.audits.some(a => a.status==='Complete')).length;
-  const statusPill = a => `<span class="pill ${a.status==='Complete'?'green':'orange'}">${escapeHtml(a.month)} · ${escapeHtml(a.status)}</span>`;
+  const statusPill = a => `<span class="pill ${a.status==='Complete'?'green':'orange'}">${escapeHtml(ML(a.month))} · ${escapeHtml(a.status)}</span>`;
   const memberRow = r => {
     if(!r.audits.length) return `<tr><td>${escapeHtml(r.full)}</td><td>${escapeHtml(r.role)}</td><td colspan="6"><span class="pill red">Not audited in this period</span></td></tr>`;
     const yes = r.audits.reduce((x,a)=>x+a.yes,0), no = r.audits.reduce((x,a)=>x+a.no,0), na = r.audits.reduce((x,a)=>x+a.na,0);
@@ -7669,7 +7936,7 @@ function viewAuditSummary(){
     </table></div>
     ${allIssues.length ? `<h3 style="margin:16px 0 6px">Points answered "No"</h3>
     <div class="tablewrap"><table><thead><tr><th>Member</th><th>Month</th><th>Point</th><th>Comment</th></tr></thead>
-    <tbody>${allIssues.map(i => `<tr><td>${escapeHtml(i.full)}</td><td>${i.month}</td><td>${escapeHtml(i.point)}</td><td>${escapeHtml(i.comment||'—')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <tbody>${allIssues.map(i => `<tr><td>${escapeHtml(i.full)}</td><td>${escapeHtml(ML(i.month))}</td><td>${escapeHtml(i.point)}</td><td>${escapeHtml(i.comment||'—')}</td></tr>`).join('')}</tbody></table></div>` : ''}
   </div>
 
   ${bk ? `<div class="card">
@@ -7695,7 +7962,7 @@ function viewAuditSummary(){
   </div>` : ''}`;
 }
 
-function csvCell(v){ v = String(v==null?'':v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+function csvCell(v){ v = csvSafe(v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
 function downloadCsv(name, rows){
   const blob = new Blob(['﻿' + rows.map(r => r.map(csvCell).join(',')).join('\n')], {type:'text/csv'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
@@ -7891,7 +8158,7 @@ function openTripEditModal(t){
 let auditPenBatch = []; // [{member, month, amount, reason}]
 function viewAuditPenalties(){
   const batchRows = auditPenBatch.map((item,i) => `<tr>
-    <td>${escapeHtml(item.member)}</td><td>${escapeHtml(item.month)}</td>
+    <td>${escapeHtml(item.member)}</td><td>${escapeHtml(ML(item.month))}</td>
     <td class="num" style="color:var(--red)">${fmtR(item.amount)}</td>
     <td>${escapeHtml(item.reason)}</td>
     <td class="no-print"><button class="btn secondary sm" data-apb-remove="${i}">${icon('trash',12)}</button></td>
