@@ -6317,8 +6317,9 @@ function viewSummary(){
   const penaltiesOwed = rows.reduce((a,r)=>a+r.penaltiesOwed,0);
   const totalAlloc = rows.reduce((a,r)=>a+r.totalAlloc,0);
   const payoutLiability = rows.reduce((a,r)=>{
-    const net = r.totalContributions + r.b2sTotal - r.totalOwing - r.penaltiesOwed;
-    return a + (net>0 ? net*payoutFrac() : 0);
+    // full allocation (contributions + interest, pool, bank interest and penalty shares) less what the member still owes; B2S and funeral are separate
+    const net = r.totalAlloc - r.totalOwing - r.penaltiesOwed;
+    return a + (net>0 ? net : 0);
   },0);
 
   const monthTotals = MONTHS.map(m => state.members.reduce((s2,mem)=>s2+monthTotalForMember(mem.full,m),0));
@@ -6387,7 +6388,7 @@ function viewSummary(){
         <tr><td>Penalties still owed</td><td class="num">${fmtR(penaltiesOwed)}</td></tr>
         <tr><td>5% pool per active member</td><td class="num">${fmtR(poolPerActiveMember())}</td></tr>
         <tr><td>Total member allocations</td><td class="num">${fmtR(totalAlloc)}</td></tr>
-        <tr class="tot-row"><td>Payout liability if the year ended today</td><td class="num">${fmtR(payoutLiability)}</td></tr>
+        <tr class="tot-row"><td>Payout liability if the year ended today <span class="hint">allocations less what members owe</span></td><td class="num">${fmtR(payoutLiability)}</td></tr>
       </tbody></table></div>
     </div>
   </div>
