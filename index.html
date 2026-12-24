@@ -2554,7 +2554,7 @@ function funeralPenaltyFor(member, month){
    or missed interest, using today's day-of-month for the tier (run it any
    time after the 10th and everyone still missing gets the "missed" tier).
    --------------------------------------------------------------------- */
-// Resignation settlement. Order of deductions from (contributions + B2S):
+// Resignation settlement. Order of deductions from (contributions + 95% of interest paid + B2S):
 //   1. loan principal  2. penalties owed  3. the club's 5% share of the unpaid (accrued) interest
 // The rest is split 80% member / 20% club. Unpaid accrued interest is NOT charged to the member (waived),
 // only the 5% share. Interest already paid also has its 5% moved from the pool to penalties paid. Penalties, the 5% share and the 20% all go in as PENALTIES PAID. Penalties and the 5% are recorded in full even if
@@ -2566,7 +2566,7 @@ function resignCalc(row, draft){
   const penOwed = draft.overridePenalty!=null ? draft.overridePenalty : row.penaltiesOwed;
   const share = draft.overrideShare!=null ? draft.overrideShare : r2(row.interestAccrued * (Number(state.settings.clubShare)||0));
   const paidIn = r2(draft.paidIn || 0);                 // cash the member pays in now to cover a shortfall
-  const available = row.totalContributions + row.b2sTotal + paidIn;
+  const available = row.totalContributions + (Number(row.alloc95)||0) + row.b2sTotal + paidIn;   // contributions + member's 95% of interest paid + B2S, added first
   // Penalties and the 5% share are recorded as penalties paid IN FULL, even when the member's money does not
   // cover them (any gap shows as "still owed"). Only the 20% depends on what is left.
   const penPaid = r2(penOwed);
@@ -4079,14 +4079,14 @@ function memberDetailHtml(member, opts){
       resignBlock = `
       <div style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
         <h2 style="margin-bottom:4px"><span class="dot"></span>Resignation payout calculator</h2>
-        <p class="sub">From contributions + B2S we take the loan, then penalties owed, then the club's ${clubPct()}% share of the unpaid interest (the rest of the unpaid interest is waived). The ${clubPct()}% on interest they already paid is moved from the pool to penalties paid too, at no extra cost to them. The club keeps ${clubKeepPct()}% of what is left and the member gets ${payoutPct()}%. Penalties, the ${clubPct()}% share and the ${clubKeepPct()}% are all recorded as <b>penalties paid</b>, The penalties and the ${clubPct()}% are recorded in full even if the member's money does not cover them, and the gap is shown as "still owed" so it can be followed up.</p>
+        <p class="sub">From contributions + the member's 95% of interest paid + B2S we take the loan, then penalties owed, then the club's ${clubPct()}% share of the unpaid interest (the rest of the unpaid interest is waived). The ${clubPct()}% on interest they already paid is moved from the pool to penalties paid too, at no extra cost to them. The club keeps ${clubKeepPct()}% of what is left and the member gets ${payoutPct()}%. Penalties, the ${clubPct()}% share and the ${clubKeepPct()}% are all recorded as <b>penalties paid</b>, The penalties and the ${clubPct()}% are recorded in full even if the member's money does not cover them, and the gap is shown as "still owed" so it can be followed up.</p>
         <div class="grid g3">
           <div><label>Loan owing (principal) <span class="hint">auto-filled, editable</span></label><input type="number" id="rzOwing" value="${rc.loan.toFixed(2)}"></div>
           <div><label>Penalties owed <span class="hint">auto-filled, editable</span></label><input type="number" id="rzPenalty" value="${rc.penOwed.toFixed(2)}"></div>
           <div><label>${clubPct()}% share of unpaid interest <span class="hint">interest ${fmtR(row.interestAccrued)} unpaid, auto-filled, editable</span></label><input type="number" id="rzShare" value="${rc.share.toFixed(2)}"></div>
         </div>
         <div class="grid g3" style="margin-top:10px">
-          <div><label>Total available (contributions + B2S + paid in)</label><input type="number" value="${rc.available.toFixed(2)}" disabled></div>
+          <div><label>Total available (contributions + 95% interest + B2S + paid in)</label><input type="number" value="${rc.available.toFixed(2)}" disabled></div>
           <div><label>Money paid in by the member now <span class="hint">to cover any shortfall</span></label><input type="number" id="rzPaidIn" value="${rc.paidIn.toFixed(2)}" min="0"></div>
         </div>
         ${rc.stillOwed > 0.005 ? `<p style="color:var(--red);font-size:13px;margin-top:10px"><b>The member must pay in ${fmtR(rc.stillOwed)}</b> to cover the loan, penalties and ${clubPct()}% share before the resignation can be recorded. Enter the amount they paid in above.</p>` : ''}
@@ -4172,7 +4172,7 @@ function memberDetailHtml(member, opts){
         </tbody>
       </table></div>
       <div class="tablewrap" style="margin-top:12px"><table><tbody>
-        <tr><td>Back to School (B2S) contributions <span class="hint">paid in separately: not part of your total allocation above</span></td><td class="num">${fmtR(row.b2sTotal)}</td></tr>
+        <tr><td>Back to School paid</td><td class="num">${fmtR(row.b2sTotal)}</td></tr>
       </tbody></table></div>
     </div>
     ${downgradeBlock}
@@ -6316,11 +6316,9 @@ function viewSummary(){
   const interestOutstanding = rows.reduce((a,r)=>a+r.interestAccrued,0);
   const penaltiesOwed = rows.reduce((a,r)=>a+r.penaltiesOwed,0);
   const totalAlloc = rows.reduce((a,r)=>a+r.totalAlloc,0);
-  const payoutLiability = rows.reduce((a,r)=>{
-    // full allocation (contributions + interest, pool, bank interest and penalty shares) less what the member still owes; B2S and funeral are separate
-    const net = r.totalAlloc - r.totalOwing - r.penaltiesOwed;
-    return a + (net>0 ? net : 0);
-  },0);
+  // Same working as the year-end screen: full allocation, less the unpaid loan PRINCIPAL and the funeral premium
+  // (accrued interest is not deducted at year-end; B2S is paid separately and is not in this figure).
+  const payoutLiability = rows.reduce((a,r)=> a + computeYearEndPayout(r).netPayout, 0);
 
   const monthTotals = MONTHS.map(m => state.members.reduce((s2,mem)=>s2+monthTotalForMember(mem.full,m),0));
   const maxMonth = Math.max(...monthTotals, 1);
@@ -6388,7 +6386,7 @@ function viewSummary(){
         <tr><td>Penalties still owed</td><td class="num">${fmtR(penaltiesOwed)}</td></tr>
         <tr><td>5% pool per active member</td><td class="num">${fmtR(poolPerActiveMember())}</td></tr>
         <tr><td>Total member allocations</td><td class="num">${fmtR(totalAlloc)}</td></tr>
-        <tr class="tot-row"><td>Payout liability if the year ended today <span class="hint">allocations less what members owe</span></td><td class="num">${fmtR(payoutLiability)}</td></tr>
+        <tr class="tot-row"><td>Payout liability if the year ended today <span class="hint">allocation less unpaid loans and the funeral premium</span></td><td class="num">${fmtR(payoutLiability)}</td></tr>
       </tbody></table></div>
     </div>
   </div>
